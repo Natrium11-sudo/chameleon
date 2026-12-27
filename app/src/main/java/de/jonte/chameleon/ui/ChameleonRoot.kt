@@ -1,0 +1,256 @@
+package de.jonte.chameleon.ui
+
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import de.jonte.chameleon.AppContainer
+import de.jonte.chameleon.R
+import de.jonte.chameleon.device.BlePermissions
+import de.jonte.chameleon.device.DeviceState
+import de.jonte.chameleon.ui.screens.CardDetailScreen
+import de.jonte.chameleon.ui.screens.DeviceScreen
+import de.jonte.chameleon.ui.screens.DfuScreen
+import de.jonte.chameleon.ui.screens.DictionaryScreen
+import de.jonte.chameleon.ui.screens.LibraryScreen
+import de.jonte.chameleon.ui.screens.MoreScreen
+import de.jonte.chameleon.ui.screens.ReadScreen
+import de.jonte.chameleon.ui.screens.RecoveryScreen
+import de.jonte.chameleon.ui.screens.SlotsScreen
+import de.jonte.chameleon.viewmodel.DeviceViewModel
+import de.jonte.chameleon.viewmodel.DfuViewModel
+import de.jonte.chameleon.viewmodel.DictionaryViewModel
+import de.jonte.chameleon.viewmodel.LibraryViewModel
+import de.jonte.chameleon.viewmodel.ReadViewModel
+import de.jonte.chameleon.viewmodel.RecoveryViewModel
+import de.jonte.chameleon.viewmodel.SlotsViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+object Routes {
+    const val DEVICE = "device"
+    const val SLOTS = "slots"
+    const val LIBRARY = "library"
+    const val CARD_DETAIL = "library/{id}"
+    const val READ = "read"
+    const val MORE = "more"
+    const val RECOVERY = "recovery"
+    const val DFU = "dfu"
+    const val DICTIONARIES = "dictionaries"
+}
+
+@Composable
+fun ChameleonRoot(container: AppContainer) {
+    val navController = rememberNavController()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val deviceVm: DeviceViewModel = viewModel(factory = viewModelFactory {
+        initializer { DeviceViewModel(container.deviceManager, container.errors) }
+    })
+    val slotsVm: SlotsViewModel = viewModel(factory = viewModelFactory {
+        initializer {
+            SlotsViewModel(container.deviceManager, container.cardStore, container.slotColorStore, container.errors)
+        }
+    })
+    val libraryVm: LibraryViewModel = viewModel(factory = viewModelFactory {
+        initializer { LibraryViewModel(container.deviceManager, container.cardStore, container.errors) }
+    })
+    val dictionaryVm: DictionaryViewModel = viewModel(factory = viewModelFactory {
+        initializer { DictionaryViewModel(container.dictionaryStore) }
+    })
+    val readVm: ReadViewModel = viewModel(factory = viewModelFactory {
+        initializer {
+            ReadViewModel(container.deviceManager, container.cardStore, { container.dictionaries() }, container.errors)
+        }
+    })
+    val recoveryVm: RecoveryViewModel = viewModel(factory = viewModelFactory {
+        initializer {
+            RecoveryViewModel(container.deviceManager, container.cardStore, { container.dictionaries() }, container.errors)
+        }
+    })
+    val dfuVm: DfuViewModel = viewModel(factory = viewModelFactory {
+        initializer { DfuViewModel(container.deviceManager, container.errors) }
+    })
+
+    val deviceState by deviceVm.state.collectAsStateWithLifecycle()
+    val connected = deviceState is DeviceState.Connected
+    val isDfu = (deviceState as? DeviceState.Connected)?.dfu == true
+    LaunchedEffect(deviceState) { dfuVm.onConnectionChanged(connected, isDfu) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+    var pendingFileCallback by remember { mutableStateOf<((String, ByteArray) -> Unit)?>(null) }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        val cb = pendingFileCallback
+        pendingFileCallback = null
+        if (uri != null && cb != null) {
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching { readPickedFile(context, uri) }.getOrElse { "firmware.zip" to ByteArray(0) }
+                }
+                cb(result.first, result.second)
+            }
+        }
+    }
+
+    val backStack by navController.currentBackStackEntryAsState()
+    val route = backStack?.destination?.route ?: Routes.DEVICE
+    val topLevel = route in setOf(Routes.DEVICE, Routes.SLOTS, Routes.LIBRARY, Routes.READ, Routes.MORE)
+
+    Scaffold(
+        containerColor = Bg,
+        bottomBar = {
+            if (topLevel) {
+                BottomBar(route) { target ->
+                    navController.navigate(target) {
+                        popUpTo(Routes.DEVICE) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+            }
+        }
+    ) { padding ->
+        NavHost(
+            navController = navController,
+            startDestination = Routes.DEVICE,
+            modifier = Modifier.padding(padding)
+        ) {
+            composable(Routes.DEVICE) {
+                DeviceScreen(deviceVm, onRequestBlePermissions = { permissionLauncher.launch(BlePermissions.required()) })
+            }
+            composable(Routes.SLOTS) {
+                LaunchedEffect(Unit) { slotsVm.loadLocal() }
+                SlotsScreen(slotsVm, connected)
+            }
+            composable(Routes.LIBRARY) {
+                LaunchedEffect(Unit) { libraryVm.reload() }
+                LibraryScreen(
+                    libraryVm,
+                    onOpenCard = { id -> navController.navigate("library/$id") },
+                    onOpenDictionaries = { navController.navigate(Routes.DICTIONARIES) }
+                )
+            }
+            composable(Routes.CARD_DETAIL, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
+                CardDetailScreen(
+                    libraryVm,
+                    cardId = entry.arguments?.getString("id") ?: "",
+                    connected = connected,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(Routes.READ) {
+                LaunchedEffect(Unit) { slotsVm.loadLocal() }
+                ReadScreen(readVm, connected)
+            }
+            composable(Routes.MORE) {
+                MoreScreen(
+                    onOpenRecovery = { navController.navigate(Routes.RECOVERY) },
+                    onOpenDfu = { navController.navigate(Routes.DFU) },
+                    onOpenDictionaries = { navController.navigate(Routes.DICTIONARIES) }
+                )
+            }
+            composable(Routes.RECOVERY) {
+                LaunchedEffect(Unit) { recoveryVm.reloadDictionaries() }
+                RecoveryScreen(recoveryVm, connected, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.DFU) {
+                DfuScreen(
+                    viewModel = dfuVm,
+                    deviceViewModel = deviceVm,
+                    onBack = { navController.popBackStack() },
+                    onPickFile = { callback ->
+                        pendingFileCallback = callback
+                        filePicker.launch(arrayOf("*/*"))
+                    }
+                )
+            }
+            composable(Routes.DICTIONARIES) {
+                LaunchedEffect(Unit) { dictionaryVm.clearMessage() }
+                DictionaryScreen(dictionaryVm, onBack = { navController.popBackStack() })
+            }
+        }
+    }
+}
+
+private data class Tab(val route: String, val label: Int, val icon: ImageVector)
+
+private val tabs = listOf(
+    Tab(Routes.DEVICE, R.string.tab_device, Icons.Default.Settings),
+    Tab(Routes.SLOTS, R.string.tab_slots, Icons.Default.List),
+    Tab(Routes.LIBRARY, R.string.tab_library, Icons.Default.Star),
+    Tab(Routes.READ, R.string.tab_read, Icons.Default.Search),
+    Tab(Routes.MORE, R.string.tab_more, Icons.Default.MoreVert)
+)
+
+@Composable
+private fun BottomBar(current: String, onSelect: (String) -> Unit) {
+    NavigationBar(containerColor = Surface1, tonalElevation = 0.dp) {
+        tabs.forEach { tab ->
+            NavigationBarItem(
+                selected = current == tab.route,
+                onClick = { if (current != tab.route) onSelect(tab.route) },
+                icon = { Icon(tab.icon, contentDescription = null) },
+                label = { Text(stringResource(tab.label), fontSize = 11.sp) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = Color(0xFF00201A),
+                    selectedTextColor = Accent,
+                    indicatorColor = Accent,
+                    unselectedIconColor = TextSecondary,
+                    unselectedTextColor = TextSecondary
+                )
+            )
+        }
+    }
+}
+
+private fun readPickedFile(context: Context, uri: Uri): Pair<String, ByteArray> {
+    var name = "firmware.zip"
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+        if (c.moveToFirst()) {
+            val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (idx >= 0) name = c.getString(idx) ?: name
+        }
+    }
+    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
+    return name to bytes
+}
