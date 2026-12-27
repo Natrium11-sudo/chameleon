@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.Icon
@@ -27,12 +30,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.jonte.chameleon.R
 import de.jonte.chameleon.protocol.Hex
 import de.jonte.chameleon.protocol.HexEditor
+import de.jonte.chameleon.protocol.SavedCard
 import de.jonte.chameleon.ui.Accent
 import de.jonte.chameleon.ui.AppCard
 import de.jonte.chameleon.ui.PrimaryButton
@@ -48,8 +53,8 @@ fun HexEditorScreen(viewModel: LibraryViewModel, cardId: String, onBack: () -> U
     val card = cards.firstOrNull { it.id == cardId }
     if (card == null) {
         Column(Modifier.fillMaxSize().padding(20.dp)) {
-            BackHeader("Hex-Editor", onBack)
-            Text("Karte nicht gefunden.", color = TextSecondary)
+            BackHeader(stringResource(R.string.hex_title), onBack)
+            Text(stringResource(R.string.hex_not_found), color = TextSecondary)
         }
         return
     }
@@ -67,7 +72,7 @@ fun HexEditorScreen(viewModel: LibraryViewModel, cardId: String, onBack: () -> U
                 IconButton(onClick = onBack) {
                     Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = TextPrimary)
                 }
-                Text("Hex-Editor", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(stringResource(R.string.hex_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
             }
         }
         item {
@@ -103,14 +108,14 @@ fun HexEditorScreen(viewModel: LibraryViewModel, cardId: String, onBack: () -> U
                 )
                 if (changed) {
                     Spacer(Modifier.height(4.dp))
-                    Text("geändert", color = Accent, fontSize = 12.sp)
+                    Text(stringResource(R.string.hex_changed), color = Accent, fontSize = 12.sp)
                 }
             }
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SecondaryButton(text = "Undo", onClick = { if (editor.undo()) { values = (0 until editor.blockCount).map { Hex.encode(editor.block(it)) }; dirty = editor.isDirty() } })
-                PrimaryButton(text = "Speichern", onClick = {
+                SecondaryButton(text = stringResource(R.string.hex_undo), onClick = { if (editor.undo()) { values = (0 until editor.blockCount).map { Hex.encode(editor.block(it)) }; dirty = editor.isDirty() } })
+                PrimaryButton(text = stringResource(R.string.hex_save), onClick = {
                     val newBlocks = (0 until editor.blockCount).map { Hex.encode(editor.block(it)) }
                     viewModel.save(card.copy(blocks = newBlocks))
                 })

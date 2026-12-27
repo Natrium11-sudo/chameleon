@@ -62,21 +62,21 @@ fun IdLogScreen(viewModel: IdLogViewModel, onBack: () -> Unit) {
                 IconButton(onClick = onBack) {
                     Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = TextPrimary)
                 }
-                Text("ID-Logger", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(stringResource(R.string.idlog_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
             }
         }
         item {
             OutlinedTextField(
                 value = query,
                 onValueChange = { viewModel.query.value = it },
-                placeholder = { Text("Suchen") },
+                placeholder = { Text(stringResource(R.string.idlog_search)) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent, unfocusedBorderColor = de.jonte.chameleon.ui.OutlineColor, cursorColor = Accent, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
                 modifier = Modifier.fillMaxWidth()
             )
         }
         if (entries.isEmpty()) {
-            item { AppCard { Text("Keine Einträge.", color = TextSecondary) } }
+            item { AppCard { Text(stringResource(R.string.idlog_empty), color = TextSecondary) } }
         }
         items(entries, key = { it.id }) { e ->
             AppCard {
@@ -92,14 +92,14 @@ fun IdLogScreen(viewModel: IdLogViewModel, onBack: () -> Unit) {
                             type = "text/plain"
                             putExtra(Intent.EXTRA_TEXT, "${e.uidHex} ${e.tagType} ${e.frequency}")
                         }
-                        context.startActivity(Intent.createChooser(intent, "Teilen"))
+                        context.startActivity(Intent.createChooser(intent, context.getString(R.string.idlog_share)))
                     }) { Icon(Icons.Default.Share, contentDescription = null, tint = Accent) }
                     IconButton(onClick = { viewModel.delete(e.id) }) { Icon(Icons.Default.Delete, contentDescription = null, tint = de.jonte.chameleon.ui.Danger) }
                 }
             }
         }
         item {
-            SecondaryButton(text = "Alle löschen", onClick = { viewModel.clear() })
+            SecondaryButton(text = stringResource(R.string.idlog_clear_all), onClick = { viewModel.clear() })
         }
     }
 }
