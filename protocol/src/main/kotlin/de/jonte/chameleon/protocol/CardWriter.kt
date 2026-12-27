@@ -44,7 +44,6 @@ class CardWriter(private val client: ChameleonClient, private val reader: CardRe
     }
 
     private suspend fun writeClassicSlot(slot: Int, card: SavedCard, onProgress: suspend (Float) -> Unit) {
-        // 1K EV1 dumps with 72 blocks are emulated as 2K, like the original app.
         val targetType = if (card.tagType == TagType.MIFARE_1K && card.blocks.size > 64) TagType.MIFARE_2K else card.tagType
         val blockCount = MifareUtil.blockCount(targetType)
         client.setSlotType(slot, targetType)
@@ -121,10 +120,25 @@ class CardWriter(private val client: ChameleonClient, private val reader: CardRe
         }
     }
 
-    /**
-     * Writes a saved dump to a physical card in the reader field (Chameleon Ultra).
-     * Returns the count of written and failed blocks/pages.
-     */
+    suspend fun writeUidOnly(
+        card: SavedCard,
+        magicType: String,
+        onProgress: suspend (Float) -> Unit = {}
+    ): CardWriteResult {
+        reader.ensureReaderMode()
+        client.scan14A() ?: throw CardReadException()
+        val entry = card.blocks.getOrNull(0) ?: ""
+        if (entry.length != 32) throw CardReadException()
+        val data = Hex.decode(entry)
+        val keyHex = card.keys.firstOrNull()?.keyHex ?: "FFFFFFFFFFFF"
+        val key = Hex.decode(keyHex)
+        var ok = false
+        ok = safeFalse { client.mf1WriteBlock(0, MifareUtil.KEY_A, key, data) } ||
+            safeFalse { client.mf1WriteBlock(0, MifareUtil.KEY_B, key, data) }
+        onProgress(1f)
+        return if (ok) CardWriteResult(1, emptyList()) else CardWriteResult(0, listOf(0))
+    }
+
     suspend fun writeToCard(
         card: SavedCard,
         onProgress: suspend (Float) -> Unit = {}

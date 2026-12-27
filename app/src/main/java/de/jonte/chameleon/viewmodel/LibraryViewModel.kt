@@ -162,6 +162,26 @@ class LibraryViewModel(
         opJob = null
     }
 
+    fun writeUidOnly(card: SavedCard, magicType: String) {
+        if (opJob?.isActive == true) return
+        _op.value = LibraryOpState.Running(card.name, WriteTarget.CARD, 0f)
+        opJob = viewModelScope.launch {
+            try {
+                val client = deviceManager.requireClient()
+                val writer = CardWriter(client, CardReader(client))
+                val result = writer.writeUidOnly(card, magicType) { p ->
+                    _op.value = LibraryOpState.Running(card.name, WriteTarget.CARD, p.coerceIn(0f, 1f))
+                }
+                _op.value = LibraryOpState.Done(card.name, WriteTarget.CARD, result.written, result.failed.size)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                _op.value = LibraryOpState.Cancelled(WriteTarget.CARD)
+            } catch (e: Exception) {
+                deviceManager.handleIfLost(e)
+                _op.value = LibraryOpState.Failed(errors.of(e), WriteTarget.CARD)
+            }
+        }
+    }
+
     fun dismissOp() {
         if (_op.value !is LibraryOpState.Running) _op.value = LibraryOpState.Idle
     }

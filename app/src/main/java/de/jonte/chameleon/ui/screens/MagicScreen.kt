@@ -36,7 +36,6 @@ import de.jonte.chameleon.ui.PrimaryButton
 import de.jonte.chameleon.ui.SecondaryButton
 import de.jonte.chameleon.ui.TextPrimary
 import de.jonte.chameleon.ui.TextSecondary
-import de.jonte.chameleon.ui.Warn
 import de.jonte.chameleon.viewmodel.LibraryViewModel
 
 @Composable
@@ -105,11 +104,9 @@ fun MagicScreen(viewModel: LibraryViewModel, connected: Boolean, onBack: () -> U
                     Spacer(Modifier.height(8.dp))
                     SecondaryButton(
                         text = stringResource(R.string.magic_uid_only),
-                        onClick = { },
-                        enabled = false
+                        onClick = { card?.let { viewModel.writeUidOnly(it, magicType) } },
+                        enabled = connected && card != null && op !is de.jonte.chameleon.viewmodel.LibraryOpState.Running
                     )
-                    Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.magic_not_supported), color = TextSecondary, fontSize = 12.sp)
                 }
             }
         }

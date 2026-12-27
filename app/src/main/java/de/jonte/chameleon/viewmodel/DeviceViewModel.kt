@@ -21,8 +21,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.net.HttpURLConnection
+import java.net.URL
 
-/** Shared helper: marks the device as lost when a command reports a disconnect. */
 internal suspend fun DeviceManager.handleIfLost(error: Throwable) {
     if (error is DeviceDisconnectedException) markLost()
 }
@@ -43,7 +44,40 @@ class DeviceViewModel(
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
+    private val _firmwareLatest = MutableStateFlow<String?>(null)
+    val firmwareLatest: StateFlow<String?> = _firmwareLatest.asStateFlow()
+    private val _firmwareUpdateAvailable = MutableStateFlow<Boolean?>(null)
+    val firmwareUpdateAvailable: StateFlow<Boolean?> = _firmwareUpdateAvailable.asStateFlow()
+    private val _firmwareCheckBusy = MutableStateFlow(false)
+    val firmwareCheckBusy: StateFlow<Boolean> = _firmwareCheckBusy.asStateFlow()
     private var connectJob: Job? = null
+
+    fun checkFirmwareUpdate() {
+        if (_firmwareCheckBusy.value) return
+        _firmwareCheckBusy.value = true
+        viewModelScope.launch {
+            try {
+                val url = URL("https://api.github.com/repos/RfidResearchGroup/ChameleonUltra/releases/latest")
+                val conn = url.openConnection() as HttpURLConnection
+                conn.requestMethod = "GET"
+                conn.setRequestProperty("Accept", "application/vnd.github+json")
+                conn.connectTimeout = 10000
+                conn.readTimeout = 10000
+                val text = conn.inputStream.bufferedReader().readText()
+                conn.disconnect()
+                val tag = Regex("\"tag_name\"\\s*:\\s*\"([^\"]+)\"").find(text)?.groupValues?.get(1)
+                _firmwareLatest.value = tag
+                val current = info.value?.firmware?.toString()
+                _firmwareUpdateAvailable.value = tag != null && current != null && tag.trimStart('v') != current.trimStart('v')
+            } catch (e: Exception) {
+                _firmwareLatest.value = null
+                _firmwareUpdateAvailable.value = null
+                _message.value = errors.of(e)
+            } finally {
+                _firmwareCheckBusy.value = false
+            }
+        }
+    }
 
     fun scan() {
         _message.value = null

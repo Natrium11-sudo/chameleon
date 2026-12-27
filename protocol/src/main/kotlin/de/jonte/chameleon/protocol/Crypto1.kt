@@ -229,7 +229,6 @@ class Crypto1State(var odd: UInt = 0u, var even: UInt = 0u) {
     }
 }
 
-// recovery helpers
 fun lfsrRecovery32(ks2: UInt, input: UInt): Array<Crypto1State> {
     val statelist = Array(0x40000) { Crypto1State() }
     val odd = UIntArray(0x200000)
