@@ -460,7 +460,11 @@ private val tabs = listOf(
 
 @Composable
 private fun BottomBar(current: String, onSelect: (String) -> Unit) {
-    NavigationBar(containerColor = Surface1, tonalElevation = 0.dp) {
+    val glass = de.jonte.chameleon.ui.LocalAppThemeMode.current == de.jonte.chameleon.data.AppThemeMode.LIQUID_GLASS
+    NavigationBar(
+        containerColor = if (glass) de.jonte.chameleon.ui.Surface1.copy(alpha = 0.35f) else de.jonte.chameleon.ui.Surface1,
+        tonalElevation = 0.dp
+    ) {
         tabs.forEach { tab ->
             NavigationBarItem(
                 selected = current == tab.route,
