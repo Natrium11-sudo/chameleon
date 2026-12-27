@@ -15,5 +15,6 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "chameleon"
+include(":crypto")
 include(":protocol")
 include(":app")
