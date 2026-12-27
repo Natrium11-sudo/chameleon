@@ -54,7 +54,10 @@ fun MoreScreen(
     onOpenCompare: () -> Unit,
     onOpenIo: () -> Unit,
     onOpenIdLog: () -> Unit,
-    onOpenBackup: () -> Unit
+    onOpenBackup: () -> Unit,
+    onOpenMagic: () -> Unit,
+    onOpenQr: () -> Unit,
+    onOpenAdvancedRecovery: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -83,11 +86,14 @@ fun MoreScreen(
                 Text(stringResource(R.string.more_dictionaries_desc), color = TextSecondary, fontSize = 13.sp)
             }
         }
-        item { AppCard(onClick = onOpenHex) { Text("Hex-Editor", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Dump-Bytes bearbeiten", color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenCompare) { Text("Dump-Vergleich", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Zwei Dumps vergleichen", color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenIo) { Text("Import / Export", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(".bin .mct .json .nfc", color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenIdLog) { Text("ID-Logger", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Gelesene IDs", color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenBackup) { Text("Backups", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Sichern und wiederherstellen", color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenHex) { Text(stringResource(R.string.more_hex), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(stringResource(R.string.more_hex_desc), color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenCompare) { Text(stringResource(R.string.more_compare), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(stringResource(R.string.more_compare_desc), color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenIo) { Text(stringResource(R.string.more_io), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(stringResource(R.string.more_io_desc), color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenIdLog) { Text(stringResource(R.string.more_idlog), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(stringResource(R.string.more_idlog_desc), color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenBackup) { Text(stringResource(R.string.more_backup), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(stringResource(R.string.more_backup_desc), color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenMagic) { Text(stringResource(R.string.magic_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(stringResource(R.string.magic_subtitle), color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenQr) { Text(stringResource(R.string.qr_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(stringResource(R.string.qr_subtitle), color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenAdvancedRecovery) { Text("Erweiterte Key Recovery", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Mfkey32, Nested, Static Nested, Fudan", color = TextSecondary, fontSize = 13.sp) } }
         item {
             AppCard {
                 Text(stringResource(R.string.more_about), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
@@ -146,8 +152,8 @@ fun DfuScreen(
             is DfuState.Flashing -> item {
                 val phase = when (s.phase) {
                     DfuPhase.PREPARING -> stringResource(R.string.dfu_phase_preparing)
-                    DfuPhase.APPLICATION -> stringResource(R.string.dfu_phase_app)
                     DfuPhase.INIT_PACKET -> stringResource(R.string.dfu_phase_init)
+                    DfuPhase.APPLICATION -> stringResource(R.string.dfu_phase_app)
                     DfuPhase.FINISHING -> stringResource(R.string.dfu_phase_finishing)
                 }
                 ProgressCard(
