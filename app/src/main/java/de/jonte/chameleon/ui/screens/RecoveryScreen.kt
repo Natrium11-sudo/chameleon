@@ -157,7 +157,7 @@ fun RecoveryScreen(viewModel: RecoveryViewModel, connected: Boolean, onBack: () 
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedBorderColor = Accent,
-                                        unfocusedBorderColor = de.jonte.chameleon.ui.OutlineColor,
+                                        unfocusedBorderColor = de.jonte.chameleon.ui.glassOutlineColor(),
                                         cursorColor = Accent,
                                         focusedTextColor = TextPrimary,
                                         unfocusedTextColor = TextPrimary
@@ -274,7 +274,7 @@ fun DictionaryScreen(viewModel: de.jonte.chameleon.viewmodel.DictionaryViewModel
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Accent,
-                        unfocusedBorderColor = de.jonte.chameleon.ui.OutlineColor,
+                        unfocusedBorderColor = de.jonte.chameleon.ui.glassOutlineColor(),
                         cursorColor = Accent,
                         focusedTextColor = TextPrimary,
                         unfocusedTextColor = TextPrimary
@@ -291,7 +291,7 @@ fun DictionaryScreen(viewModel: de.jonte.chameleon.viewmodel.DictionaryViewModel
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, color = TextPrimary),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Accent,
-                        unfocusedBorderColor = de.jonte.chameleon.ui.OutlineColor,
+                        unfocusedBorderColor = de.jonte.chameleon.ui.glassOutlineColor(),
                         cursorColor = Accent,
                         focusedTextColor = TextPrimary,
                         unfocusedTextColor = TextPrimary
