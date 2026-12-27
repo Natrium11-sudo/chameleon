@@ -1,0 +1,285 @@
+package de.jonte.chameleon.viewmodel
+
+import de.jonte.chameleon.ErrorText
+import de.jonte.chameleon.device.DeviceManager
+import de.jonte.chameleon.device.DeviceTarget
+import de.jonte.chameleon.protocol.DeviceDisconnectedException
+import de.jonte.chameleon.protocol.SavedCard
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import de.jonte.chameleon.device.ScanError
+import de.jonte.chameleon.protocol.CardReader
+import de.jonte.chameleon.protocol.CardWriter
+import de.jonte.chameleon.protocol.Frequency
+import de.jonte.chameleon.protocol.TagType
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/** Shared helper: marks the device as lost when a command reports a disconnect. */
+internal suspend fun DeviceManager.handleIfLost(error: Throwable) {
+    if (error is DeviceDisconnectedException) markLost()
+}
+
+class DeviceViewModel(
+    private val deviceManager: DeviceManager,
+    private val errors: ErrorText
+) : ViewModel() {
+    val state = deviceManager.state
+    val info = deviceManager.info
+    val slots = deviceManager.slots
+    val usbResults = deviceManager.usbResults
+    val bleResults = deviceManager.bleResults
+    val scanning = deviceManager.scanning
+    val scanError = deviceManager.scanError
+
+    private val _busy = MutableStateFlow(false)
+    val busy: StateFlow<Boolean> = _busy.asStateFlow()
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message.asStateFlow()
+    private var connectJob: Job? = null
+
+    fun scan() {
+        _message.value = null
+        deviceManager.startScan()
+    }
+
+    fun stopScan() = deviceManager.stopScan()
+
+    fun connect(target: DeviceTarget) {
+        if (connectJob?.isActive == true) return
+        connectJob = viewModelScope.launch {
+            _busy.value = true
+            try {
+                deviceManager.connect(target)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _message.value = errors.of(e)
+            } finally {
+                _busy.value = false
+            }
+        }
+    }
+
+    fun disconnect() {
+        connectJob?.cancel()
+        viewModelScope.launch {
+            deviceManager.stopScan()
+            deviceManager.disconnect()
+            _busy.value = false
+        }
+    }
+
+    fun refresh() {
+        viewModelScope.launch {
+            try {
+                deviceManager.refreshInfo()
+                deviceManager.refreshSlots()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handle(e)
+            }
+        }
+    }
+
+    fun startEmulation() = setReaderMode(false)
+
+    fun stopEmulation() = setReaderMode(true)
+
+    private fun setReaderMode(reader: Boolean) {
+        viewModelScope.launch {
+            try {
+                deviceManager.requireClient().setReaderMode(reader)
+                deviceManager.refreshInfo()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handle(e)
+            }
+        }
+    }
+
+    fun clearScanError() {
+        deviceManager.scanError.value = null
+    }
+
+    fun dismissConnectionError() {
+        deviceManager.clearConnectionError()
+    }
+
+    fun consumeMessage() {
+        _message.value = null
+    }
+
+    private fun handle(e: Exception) {
+        viewModelScope.launch { deviceManager.handleIfLost(e) }
+        _message.value = errors.of(e)
+    }
+}
+
+sealed interface SlotWriteState {
+    data object Idle : SlotWriteState
+    data class Running(val cardName: String, val progress: Float) : SlotWriteState
+    data class Done(val cardName: String) : SlotWriteState
+    data class Failed(val message: String) : SlotWriteState
+    data object Cancelled : SlotWriteState
+}
+
+class SlotsViewModel(
+    private val deviceManager: DeviceManager,
+    private val cardStore: de.jonte.chameleon.data.CardStore,
+    private val colorStore: de.jonte.chameleon.data.SlotColors,
+    private val errors: ErrorText
+) : ViewModel() {
+    val slots = deviceManager.slots
+    private val _cards = MutableStateFlow<List<SavedCard>>(emptyList())
+    val cards: StateFlow<List<SavedCard>> = _cards.asStateFlow()
+    private val _colors = MutableStateFlow<Map<Int, Int>>(emptyMap())
+    val colors: StateFlow<Map<Int, Int>> = _colors.asStateFlow()
+    private val _writeState = MutableStateFlow<SlotWriteState>(SlotWriteState.Idle)
+    val writeState: StateFlow<SlotWriteState> = _writeState.asStateFlow()
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message.asStateFlow()
+    private var writeJob: Job? = null
+
+    fun refresh() {
+        loadLocal()
+        viewModelScope.launch {
+            try {
+                deviceManager.refreshSlots()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handle(e)
+            }
+        }
+    }
+
+    fun loadLocal() {
+        _cards.value = cardStore.load().sortedBy { it.name.lowercase() }
+        _colors.value = (0 until 8).mapNotNull { i -> colorStore.get(i)?.let { i to it } }.toMap()
+    }
+
+    fun activate(slot: Int) {
+        viewModelScope.launch {
+            try {
+                deviceManager.requireClient().setActiveSlot(slot)
+                deviceManager.refreshSlots()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handle(e)
+            }
+        }
+    }
+
+    fun setEnabled(slot: Int, frequency: Frequency, enabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                val c = deviceManager.requireClient()
+                c.enableSlot(slot, frequency, enabled)
+                deviceManager.refreshSlots()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handle(e)
+            }
+        }
+    }
+
+    fun setType(slot: Int, frequency: Frequency, type: TagType) {
+        viewModelScope.launch {
+            try {
+                val c = deviceManager.requireClient()
+                c.setSlotType(slot, type)
+                if (type != TagType.UNKNOWN) c.setSlotDefaultData(slot, type)
+                deviceManager.refreshSlots()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handle(e)
+            }
+        }
+    }
+
+    fun setName(slot: Int, frequency: Frequency, name: String) {
+        viewModelScope.launch {
+            try {
+                val c = deviceManager.requireClient()
+                c.setSlotName(slot, frequency, name.trim())
+                c.saveSlotNicks()
+                deviceManager.refreshSlots()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handle(e)
+            }
+        }
+    }
+
+    fun setColor(slot: Int, color: Int?) {
+        if (color == null) colorStore.clear(slot) else colorStore.set(slot, color)
+        loadLocal()
+    }
+
+    fun clearSlot(slot: Int, frequency: Frequency) {
+        viewModelScope.launch {
+            try {
+                val c = deviceManager.requireClient()
+                c.deleteSlotInfo(slot, frequency)
+                c.deleteSlotName(slot, frequency)
+                c.saveSlotNicks()
+                deviceManager.refreshSlots()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handle(e)
+            }
+        }
+    }
+
+    fun writeCardToSlot(slot: Int, card: SavedCard) {
+        if (writeJob?.isActive == true) return
+        _writeState.value = SlotWriteState.Running(card.name, 0f)
+        writeJob = viewModelScope.launch {
+            try {
+                val client = deviceManager.requireClient()
+                val writer = CardWriter(client, CardReader(client))
+                writer.writeToSlot(slot, card) { p ->
+                    _writeState.value = SlotWriteState.Running(card.name, p.coerceIn(0f, 1f))
+                }
+                deviceManager.refreshSlots()
+                _writeState.value = SlotWriteState.Done(card.name)
+            } catch (e: CancellationException) {
+                _writeState.value = SlotWriteState.Cancelled
+            } catch (e: Exception) {
+                deviceManager.handleIfLost(e)
+                _writeState.value = SlotWriteState.Failed(errors.of(e))
+            }
+        }
+    }
+
+    fun stopWrite() {
+        if (_writeState.value is SlotWriteState.Running) _writeState.value = SlotWriteState.Cancelled
+        writeJob?.cancel()
+        writeJob = null
+    }
+
+    fun dismissWriteState() {
+        if (_writeState.value !is SlotWriteState.Running) _writeState.value = SlotWriteState.Idle
+    }
+
+    fun consumeMessage() {
+        _message.value = null
+    }
+
+    private fun handle(e: Exception) {
+        viewModelScope.launch { deviceManager.handleIfLost(e) }
+        _message.value = errors.of(e)
+    }
+}
