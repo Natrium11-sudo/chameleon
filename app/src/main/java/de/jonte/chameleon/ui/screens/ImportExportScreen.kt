@@ -76,9 +76,9 @@ fun ImportExportScreen(viewModel: LibraryViewModel, onBack: () -> Unit) {
         }
         if (imported != null) {
             viewModel.save(imported)
-            message = "Importiert: ${imported.name}"
+            message = context.getString(R.string.io_imported, imported.name)
         } else {
-            message = "Import fehlgeschlagen."
+            message = context.getString(R.string.io_import_failed)
         }
     }
 
@@ -92,20 +92,20 @@ fun ImportExportScreen(viewModel: LibraryViewModel, onBack: () -> Unit) {
                 IconButton(onClick = onBack) {
                     Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = TextPrimary)
                 }
-                Text("Import / Export", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(stringResource(R.string.io_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
             }
         }
         if (message != null) {
             item { AppCard { Text(message!!, color = Accent) } }
         }
         item {
-            PrimaryButton(text = "Datei importieren", onClick = { importer.launch(arrayOf("*/*")) })
+            PrimaryButton(text = stringResource(R.string.io_import), onClick = { importer.launch(arrayOf("*/*")) })
         }
         item {
             AppCard {
-                Text("Karte für Export wählen", color = TextSecondary, fontSize = 13.sp)
+                Text(stringResource(R.string.io_pick_card), color = TextSecondary, fontSize = 13.sp)
                 cards.forEachIndexed { i, c ->
-                    SecondaryButton(text = c.name.ifBlank { "Ohne Namen" }, onClick = { selected = i }, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp))
+                    SecondaryButton(text = c.name.ifBlank { stringResource(R.string.compare_no_name) }, onClick = { selected = i }, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp))
                 }
             }
         }
@@ -115,14 +115,14 @@ fun ImportExportScreen(viewModel: LibraryViewModel, onBack: () -> Unit) {
                     Text(card.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SecondaryButton(text = ".bin", onClick = { shareText(context, card.name + ".bin", Hex.encode(DumpFormats.toBin(card))) }) // not ideal but ok
+                        SecondaryButton(text = stringResource(R.string.io_export_bin), onClick = { shareText(context, card.name + ".bin", Hex.encode(DumpFormats.toBin(card))) })
                     }
                     Spacer(Modifier.height(8.dp))
-                    SecondaryButton(text = ".mct exportieren", onClick = { shareText(context, card.name + ".mct", DumpFormats.toMct(card)) })
+                    SecondaryButton(text = stringResource(R.string.io_export_mct), onClick = { shareText(context, card.name + ".mct", DumpFormats.toMct(card)) })
                     Spacer(Modifier.height(8.dp))
-                    SecondaryButton(text = ".json exportieren", onClick = { shareText(context, card.name + ".json", DumpJson.toJson(card)) })
+                    SecondaryButton(text = stringResource(R.string.io_export_json), onClick = { shareText(context, card.name + ".json", DumpJson.toJson(card)) })
                     Spacer(Modifier.height(8.dp))
-                    SecondaryButton(text = ".nfc exportieren", onClick = { shareText(context, card.name + ".nfc", DumpFormats.toNfc(card)) })
+                    SecondaryButton(text = stringResource(R.string.io_export_nfc), onClick = { shareText(context, card.name + ".nfc", DumpFormats.toNfc(card)) })
                 }
             }
         }
