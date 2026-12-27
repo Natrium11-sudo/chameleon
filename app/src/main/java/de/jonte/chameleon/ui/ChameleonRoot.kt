@@ -56,6 +56,7 @@ import de.jonte.chameleon.ui.screens.KeyBankScreen
 import de.jonte.chameleon.ui.screens.DeviceSettingsScreen
 import de.jonte.chameleon.ui.screens.UtilScreen
 import de.jonte.chameleon.ui.screens.DumpKeysScreen
+import de.jonte.chameleon.ui.screens.BatchReadScreen
 import de.jonte.chameleon.ui.screens.LfAnalysisScreen
 import de.jonte.chameleon.ui.screens.HfSniffScreen
 import de.jonte.chameleon.ui.screens.RawHfScreen
@@ -89,6 +90,8 @@ import de.jonte.chameleon.viewmodel.DeviceCommandViewModel
 import de.jonte.chameleon.viewmodel.KeyBankViewModel
 import de.jonte.chameleon.viewmodel.TagFormatterViewModel
 import de.jonte.chameleon.viewmodel.DeviceSettingsViewModel
+import de.jonte.chameleon.viewmodel.BatchReadViewModel
+import de.jonte.chameleon.viewmodel.AdvancedRecoveryViewModel
 import de.jonte.chameleon.viewmodel.SlotsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -123,6 +126,7 @@ object Routes {
     const val DEVICE_SETTINGS = "devicesettings"
     const val UTILS = "utils"
     const val DUMP_KEYS = "dumpkeys"
+    const val BATCH_READ = "batchread"
 }
 
 @Composable
@@ -184,6 +188,12 @@ fun ChameleonRoot(container: AppContainer) {
     })
     val deviceSettingsVm: DeviceSettingsViewModel = viewModel(factory = viewModelFactory {
         initializer { DeviceSettingsViewModel(container.deviceManager, container.errors) }
+    })
+    val batchReadVm: BatchReadViewModel = viewModel(factory = viewModelFactory {
+        initializer { BatchReadViewModel(container.deviceManager, container.cardStore, container.errors) }
+    })
+    val advancedRecoveryVm: AdvancedRecoveryViewModel = viewModel(factory = viewModelFactory {
+        initializer { AdvancedRecoveryViewModel(container.deviceManager, container.errors) }
     })
 
     val deviceState by deviceVm.state.collectAsStateWithLifecycle()
@@ -285,7 +295,8 @@ fun ChameleonRoot(container: AppContainer) {
                     onOpenKeyBank = { navController.navigate(Routes.KEY_BANK) },
                     onOpenDeviceSettings = { navController.navigate(Routes.DEVICE_SETTINGS) },
                     onOpenUtils = { navController.navigate(Routes.UTILS) },
-                    onOpenDumpKeys = { navController.navigate(Routes.DUMP_KEYS) }
+                    onOpenDumpKeys = { navController.navigate(Routes.DUMP_KEYS) },
+                    onOpenBatchRead = { navController.navigate(Routes.BATCH_READ) }
                 )
             }
             composable(Routes.RECOVERY) {
@@ -334,7 +345,7 @@ fun ChameleonRoot(container: AppContainer) {
                 QrScreen(libraryVm, onBack = { navController.popBackStack() })
             }
             composable(Routes.ADVANCED_RECOVERY) {
-                AdvancedRecoveryScreen(onBack = { navController.popBackStack() })
+                AdvancedRecoveryScreen(advancedRecoveryVm, connected, onBack = { navController.popBackStack() })
             }
             composable(Routes.T55XX) {
                 T55xxScreen(t55xxVm, connected, onBack = { navController.popBackStack() })
@@ -369,6 +380,9 @@ fun ChameleonRoot(container: AppContainer) {
             composable(Routes.DUMP_KEYS) {
                 LaunchedEffect(Unit) { libraryVm.reload() }
                 DumpKeysScreen(libraryVm, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.BATCH_READ) {
+                BatchReadScreen(batchReadVm, connected, onBack = { navController.popBackStack() })
             }
         }
     }
