@@ -45,11 +45,16 @@ object Cmd {
     const val MF1_WRITE_BLOCK = 2009
     const val HF14A_RAW = 2010
     const val HF14A_SCAN_KEEP = 2016
+    const val HF14A_SNIFF = 2020
     const val MF1_CHECK_KEYS_OF_SECTORS = 2012
     const val MF1_CHECK_KEYS_ON_BLOCK = 2015
 
     // LF reader
     const val EM410X_SCAN = 3000
+    const val LF_T55XX_WRITE = 3016
+    const val LF_T55XX_WRITE_FEATURES = 3028
+    const val LF_SNIFF = 3031
+    const val ADC_GENERIC_READ = 3009
     const val HID_PROX_SCAN = 3002
     const val VIKING_SCAN = 3004
     const val IO_PROX_SCAN = 3010
