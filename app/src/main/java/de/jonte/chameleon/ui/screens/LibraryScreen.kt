@@ -117,9 +117,9 @@ fun LibraryScreen(
 
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChipButton("Name", sortMode == "name") { viewModel.sortMode.value = "name" }
-                ChipButton("Datum", sortMode == "date") { viewModel.sortMode.value = "date" }
-                ChipButton("Favoriten", sortMode == "favorite") { viewModel.sortMode.value = "favorite" }
+                ChipButton(stringResource(R.string.library_sort_name), sortMode == "name") { viewModel.sortMode.value = "name" }
+                ChipButton(stringResource(R.string.library_sort_date), sortMode == "date") { viewModel.sortMode.value = "date" }
+                ChipButton(stringResource(R.string.library_sort_favorites), sortMode == "favorite") { viewModel.sortMode.value = "favorite" }
             }
         }
 
@@ -291,7 +291,7 @@ fun CardDetailScreen(
                                     Text(tagTypeLabel(card.tagType), color = Accent, fontWeight = FontWeight.Medium, fontSize = 14.sp)
                 Spacer(Modifier.height(8.dp))
                 SecondaryButton(
-                    text = if (card.favorite) "Favorit entfernen" else "Als Favorit markieren",
+                    text = if (card.favorite) stringResource(R.string.library_favorite_remove) else stringResource(R.string.library_favorite_add),
                     onClick = { viewModel.toggleFavorite(card.id) }
                 )
                 LabeledValue(stringResource(R.string.detail_uid), card.uidHex.chunked(2).joinToString(" "), mono = true)
@@ -354,7 +354,7 @@ fun CardDetailScreen(
                 )
                 Spacer(Modifier.height(8.dp))
                 SecondaryButton(
-                    text = "Hex-Editor öffnen",
+                    text = stringResource(R.string.card_detail_hex),
                     onClick = { onOpenHex(card.id) }
                 )
                 Spacer(Modifier.height(8.dp))
