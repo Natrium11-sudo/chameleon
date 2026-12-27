@@ -73,7 +73,9 @@ fun MoreScreen(
     onOpenDictionaryDownload: () -> Unit,
     onOpenUltralightC: () -> Unit,
     onOpenSniff: () -> Unit,
-    onOpenKeyCrack: () -> Unit
+    onOpenKeyCrack: () -> Unit,
+    onOpenDesfire: () -> Unit,
+    onOpenGen4: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -126,6 +128,8 @@ fun MoreScreen(
         item { AppCard(onClick = onOpenUltralightC) { Text("Ultralight C", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Auth, Lesen, Schreiben, Schlüssel ändern", color = TextSecondary, fontSize = 13.sp) } }
         item { AppCard(onClick = onOpenSniff) { Text("HF/LF-Sniffing", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Mitschnitte aufzeichnen und exportieren", color = TextSecondary, fontSize = 13.sp) } }
         item { AppCard(onClick = onOpenKeyCrack) { Text("Wörterbuch-Prüfung", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Schlüssel aus Wörterbuch prüfen", color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenDesfire) { Text("DESFire", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Anwendungen, Dateien, APDU", color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenGen4) { Text("Gen4", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Konfiguration über rohe Kommandos", color = TextSecondary, fontSize = 13.sp) } }
         item {
             AppCard {
                 Text(stringResource(R.string.more_about), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)

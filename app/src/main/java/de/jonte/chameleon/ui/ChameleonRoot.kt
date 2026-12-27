@@ -59,6 +59,8 @@ import de.jonte.chameleon.ui.screens.DumpKeysScreen
 import de.jonte.chameleon.ui.screens.BatchReadScreen
 import de.jonte.chameleon.ui.screens.DictionaryDownloadScreen
 import de.jonte.chameleon.ui.screens.KeyCrackScreen
+import de.jonte.chameleon.ui.screens.DesfireScreen
+import de.jonte.chameleon.ui.screens.Gen4Screen
 import de.jonte.chameleon.ui.screens.SniffScreen
 import de.jonte.chameleon.ui.screens.UltralightCScreen
 import de.jonte.chameleon.ui.screens.LfAnalysisScreen
@@ -97,6 +99,8 @@ import de.jonte.chameleon.viewmodel.DeviceSettingsViewModel
 import de.jonte.chameleon.viewmodel.BatchReadViewModel
 import de.jonte.chameleon.viewmodel.DictionaryDownloadViewModel
 import de.jonte.chameleon.viewmodel.KeyCrackViewModel
+import de.jonte.chameleon.viewmodel.DesfireViewModel
+import de.jonte.chameleon.viewmodel.Gen4ViewModel
 import de.jonte.chameleon.viewmodel.SniffViewModel
 import de.jonte.chameleon.viewmodel.UltralightCViewModel
 import de.jonte.chameleon.viewmodel.AdvancedRecoveryViewModel
@@ -139,6 +143,8 @@ object Routes {
     const val ULTRALIGHT_C = "ultralightc"
     const val SNIFF = "sniff"
     const val KEY_CRACK = "keycrack"
+    const val DESFIRE = "desfire"
+    const val GEN4 = "gen4"
 }
 
 @Composable
@@ -218,6 +224,12 @@ fun ChameleonRoot(container: AppContainer) {
     })
     val keyCrackVm: KeyCrackViewModel = viewModel(factory = viewModelFactory {
         initializer { KeyCrackViewModel(container.deviceManager, container.dictionaryStore, container.keyBankStore, container.errors) }
+    })
+    val desfireVm: DesfireViewModel = viewModel(factory = viewModelFactory {
+        initializer { DesfireViewModel(container.deviceManager, container.errors) }
+    })
+    val gen4Vm: Gen4ViewModel = viewModel(factory = viewModelFactory {
+        initializer { Gen4ViewModel(container.deviceManager, container.errors) }
     })
 
     val deviceState by deviceVm.state.collectAsStateWithLifecycle()
@@ -324,7 +336,9 @@ fun ChameleonRoot(container: AppContainer) {
                     onOpenDictionaryDownload = { navController.navigate(Routes.DICTIONARY_DOWNLOAD) },
                     onOpenUltralightC = { navController.navigate(Routes.ULTRALIGHT_C) },
                     onOpenSniff = { navController.navigate(Routes.SNIFF) },
-                    onOpenKeyCrack = { navController.navigate(Routes.KEY_CRACK) }
+                    onOpenKeyCrack = { navController.navigate(Routes.KEY_CRACK) },
+                    onOpenDesfire = { navController.navigate(Routes.DESFIRE) },
+                    onOpenGen4 = { navController.navigate(Routes.GEN4) }
                 )
             }
             composable(Routes.RECOVERY) {
@@ -422,6 +436,12 @@ fun ChameleonRoot(container: AppContainer) {
             composable(Routes.KEY_CRACK) {
                 KeyCrackScreen(keyCrackVm, connected, onBack = { navController.popBackStack() })
             }
+            composable(Routes.DESFIRE) {
+                DesfireScreen(desfireVm, connected, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.GEN4) {
+                Gen4Screen(gen4Vm, connected, onBack = { navController.popBackStack() })
+            }
         }
     }
 }
@@ -430,7 +450,7 @@ private data class Tab(val route: String, val label: Int, val icon: ImageVector)
 
 private val tabs = listOf(
     Tab(Routes.DEVICE, R.string.tab_device, Icons.Default.Settings),
-    Tab(Routes.SLOTS, R.string.tab_library, Icons.Default.Star),
+    Tab(Routes.SLOTS, R.string.tab_slots, Icons.Default.List),
     Tab(Routes.LIBRARY, R.string.tab_library, Icons.Default.Star),
     Tab(Routes.READ, R.string.tab_read, Icons.Default.Search),
     Tab(Routes.MORE, R.string.tab_more, Icons.Default.MoreVert)
