@@ -1,0 +1,21 @@
+name: Fix scaffold bg
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: patch
+        run: |
+          F=app/src/main/java/de/jonte/chameleon/ui/ChameleonRoot.kt
+          sed -i 's/        containerColor = Bg,/        containerColor = Color.Transparent,/' "$F"
+          grep -n "containerColor = " "$F"
+      - name: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "$F"
+          git diff --cached --quiet || git commit -m "fix: make scaffold background transparent for glass theme"
+          git push
