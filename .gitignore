@@ -1,0 +1,15 @@
+.gradle/
+.kotlin/
+build/
+**/build/
+local.properties
+.ref/
+.idea/
+*.iml
+captures/
+.DS_Store
+
+# Gradle-Wrapper wird nicht eingecheckt
+gradle/wrapper/
+gradlew
+gradlew.bat
