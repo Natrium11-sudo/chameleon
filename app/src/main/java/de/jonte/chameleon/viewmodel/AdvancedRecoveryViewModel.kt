@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.jonte.chameleon.ErrorText
 import de.jonte.chameleon.device.DeviceManager
-import de.jonte.chameleon.protocol.recovery32
+import de.jonte.chameleon.crypto.recovery32
 import de.jonte.chameleon.protocol.toUIntBE
 import de.jonte.chameleon.protocol.toHex
 import kotlinx.coroutines.flow.MutableStateFlow

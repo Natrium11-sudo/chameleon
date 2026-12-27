@@ -32,10 +32,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.jonte.chameleon.R
-import de.jonte.chameleon.protocol.recovery32
+import de.jonte.chameleon.crypto.recovery32
+import de.jonte.chameleon.crypto.recovery64
+import de.jonte.chameleon.crypto.recoveryNested
 import de.jonte.chameleon.protocol.hexToBytes
-import de.jonte.chameleon.protocol.recovery64
-import de.jonte.chameleon.protocol.recoveryNested
 import de.jonte.chameleon.ui.Accent
 import de.jonte.chameleon.ui.AppCard
 import de.jonte.chameleon.ui.NoticeCard
