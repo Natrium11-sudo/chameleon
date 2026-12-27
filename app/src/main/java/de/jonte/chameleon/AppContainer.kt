@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import de.jonte.chameleon.data.CardStore
 import de.jonte.chameleon.data.DictionaryStore
+import de.jonte.chameleon.data.IdLogStore
 import de.jonte.chameleon.data.SlotColorStore
 import de.jonte.chameleon.device.AndroidDevicePlatform
 import de.jonte.chameleon.device.DeviceManager
@@ -20,6 +21,7 @@ class AppContainer(val context: Context) {
     val cardStore = CardStore(context)
     val dictionaryStore = DictionaryStore(context)
     val slotColorStore = SlotColorStore(context)
+    val idLogStore = IdLogStore(context)
 
     val errors: ErrorText = ErrorText { error -> errorText(context, error) }
 
