@@ -30,19 +30,33 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.jonte.chameleon.R
 import de.jonte.chameleon.protocol.recovery32
+import de.jonte.chameleon.protocol.hexToBytes
 import de.jonte.chameleon.protocol.recovery64
 import de.jonte.chameleon.protocol.recoveryNested
 import de.jonte.chameleon.ui.Accent
 import de.jonte.chameleon.ui.AppCard
 import de.jonte.chameleon.ui.NoticeCard
 import de.jonte.chameleon.ui.PrimaryButton
+import de.jonte.chameleon.ui.SecondaryButton
 import de.jonte.chameleon.ui.TextPrimary
 import de.jonte.chameleon.ui.TextSecondary
+import de.jonte.chameleon.viewmodel.AdvancedRecoveryState
+import de.jonte.chameleon.viewmodel.AdvancedRecoveryViewModel
 
 @Composable
-fun AdvancedRecoveryScreen(onBack: () -> Unit) {
+fun AdvancedRecoveryScreen(viewModel: AdvancedRecoveryViewModel, connected: Boolean, onBack: () -> Unit) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val mfkeyResult by viewModel.mfkeyResult.collectAsStateWithLifecycle()
+    val mfkeyCount by viewModel.mfkeyCount.collectAsStateWithLifecycle()
+    val darksideResult by viewModel.darksideResult.collectAsStateWithLifecycle()
+    val nestedResult by viewModel.nestedResult.collectAsStateWithLifecycle()
+    val staticNestedResult by viewModel.staticNestedResult.collectAsStateWithLifecycle()
+    val hardnestedResult by viewModel.hardnestedResult.collectAsStateWithLifecycle()
+    val encNestedResult by viewModel.encNestedResult.collectAsStateWithLifecycle()
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 48.dp),
@@ -56,13 +70,89 @@ fun AdvancedRecoveryScreen(onBack: () -> Unit) {
                 Text("Erweiterte Key Recovery", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
             }
         }
-        item { Mfkey32Card() }
-        item { NestedCard() }
+        if (!connected) item { NoticeCard(stringResource(R.string.not_connected_hint)) }
+
+        item {
+            AppCard {
+                Text("Mfkey32 (Live-Erfassung)", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SecondaryButton(text = "Erfassung an", onClick = { viewModel.enableMfkeyDetection(true) }, enabled = connected)
+                    SecondaryButton(text = "Erfassung aus", onClick = { viewModel.enableMfkeyDetection(false) }, enabled = connected)
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SecondaryButton(text = "Zähler laden", onClick = { viewModel.refreshMfkeyCount() }, enabled = connected)
+                    PrimaryButton(text = "Schlüssel berechnen", onClick = { viewModel.computeMfkey() }, enabled = connected)
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("Erfasste Nonces: $mfkeyCount", color = TextSecondary, fontSize = 13.sp)
+                mfkeyResult?.let { Text(it, color = Accent, fontFamily = FontFamily.Monospace, fontSize = 14.sp) }
+            }
+        }
+
+        item { Mfkey32ManualCard() }
+        item { NestedManualCard() }
+
+        item { AttackCard("Darkside", darksideResult, connected) { inputs ->
+            val parts = inputs.split(",")
+            viewModel.runDarkside(parts.getOrNull(0)?.toIntOrNull() ?: 0, parts.getOrNull(1)?.toIntOrNull() ?: 0, parts.getOrNull(2)?.toIntOrNull() ?: 0, parts.getOrNull(3)?.toIntOrNull() ?: 5)
+        } }
+        item { AttackCard("Nested (erfassen)", nestedResult, connected) { inputs ->
+            val parts = inputs.split(",")
+            val key = parts.getOrNull(2)?.trim()?.hexToBytesOrNull() ?: ByteArray(6)
+            viewModel.runNested(parts.getOrNull(0)?.toIntOrNull() ?: 0, parts.getOrNull(1)?.toIntOrNull() ?: 0, key, parts.getOrNull(3)?.toIntOrNull() ?: 0, parts.getOrNull(4)?.toIntOrNull() ?: 0)
+        } }
+        item { AttackCard("Static Nested", staticNestedResult, connected) { inputs ->
+            val parts = inputs.split(",")
+            val key = parts.getOrNull(2)?.trim()?.hexToBytesOrNull() ?: ByteArray(6)
+            viewModel.runStaticNested(parts.getOrNull(0)?.toIntOrNull() ?: 0, parts.getOrNull(1)?.toIntOrNull() ?: 0, key, parts.getOrNull(3)?.toIntOrNull() ?: 0, parts.getOrNull(4)?.toIntOrNull() ?: 0)
+        } }
+        item { AttackCard("Hardnested", hardnestedResult, connected) { inputs ->
+            val parts = inputs.split(",")
+            val key = parts.getOrNull(3)?.trim()?.hexToBytesOrNull() ?: ByteArray(6)
+            viewModel.runHardnested(parts.getOrNull(0)?.equals("slow", true) ?: false, parts.getOrNull(1)?.toIntOrNull() ?: 0, parts.getOrNull(2)?.toIntOrNull() ?: 0, key, parts.getOrNull(4)?.toIntOrNull() ?: 0, parts.getOrNull(5)?.toIntOrNull() ?: 0)
+        } }
+        item { AttackCard("Encrypted Nested", encNestedResult, connected) { inputs ->
+            val key = inputs.trim().hexToBytesOrNull() ?: ByteArray(6)
+            viewModel.runEncNested(key, 1, 0)
+        } }
+
+        item {
+            when (val s = state) {
+                is AdvancedRecoveryState.Running -> NoticeCard(message = s.message)
+                is AdvancedRecoveryState.Done -> NoticeCard(message = s.message, actionText = stringResource(R.string.action_ok), onAction = { viewModel.reset() })
+                is AdvancedRecoveryState.Failed -> NoticeCard(message = s.message, isError = true, actionText = stringResource(R.string.action_ok), onAction = { viewModel.reset() })
+                else -> {}
+            }
+        }
     }
 }
 
 @Composable
-private fun Mfkey32Card() {
+private fun AttackCard(title: String, result: String?, connected: Boolean, onRun: (String) -> Unit) {
+    var input by remember { mutableStateOf("") }
+    AppCard {
+        Text(title, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = input,
+            onValueChange = { input = it },
+            label = { Text("Parameter (kommagetrennt)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        PrimaryButton(text = "Erfassen", onClick = { onRun(input) }, enabled = connected)
+        result?.let {
+            Spacer(Modifier.height(8.dp))
+            Text(it, color = Accent, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun Mfkey32ManualCard() {
     var uid by remember { mutableStateOf("") }
     var nt0 by remember { mutableStateOf("") }
     var nr0 by remember { mutableStateOf("") }
@@ -72,20 +162,11 @@ private fun Mfkey32Card() {
     var ar1 by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<String?>(null) }
     AppCard {
-        Text("Mfkey32", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+        Text("Mfkey32 (manuell)", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
         Spacer(Modifier.height(8.dp))
-        listOf(uid to { v: String -> uid = v }, nt0 to { v -> nt0 = v }).forEach { }
         @Composable
         fun field(label: String, value: String, onChange: (String) -> Unit) {
-            OutlinedTextField(
-                value = value,
-                onValueChange = onChange,
-                label = { Text(label) },
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, color = TextPrimary),
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent, unfocusedBorderColor = de.jonte.chameleon.ui.OutlineColor, cursorColor = Accent, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
-                modifier = Modifier.fillMaxWidth()
-            )
+            OutlinedTextField(value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(6.dp))
         }
         field("UID", uid) { uid = it }
@@ -97,22 +178,16 @@ private fun Mfkey32Card() {
         field("ar1", ar1) { ar1 = it }
         PrimaryButton(text = "Berechnen", onClick = {
             val key = runCatching {
-                recovery32(
-                    uid.trim().toUInt(16), nt0.trim().toUInt(16), nr0.trim().toUInt(16), ar0.trim().toUInt(16),
-                    nt1.trim().toUInt(16), nr1.trim().toUInt(16), ar1.trim().toUInt(16)
-                )
+                recovery32(uid.trim().toUInt(16), nt0.trim().toUInt(16), nr0.trim().toUInt(16), ar0.trim().toUInt(16), nt1.trim().toUInt(16), nr1.trim().toUInt(16), ar1.trim().toUInt(16))
             }.getOrNull()
             result = if (key == null || key == 0uL) "Kein Schlüssel gefunden." else key.toString(16).padStart(12, '0')
         })
-        result?.let {
-            Spacer(Modifier.height(8.dp))
-            Text(it, color = Accent, fontFamily = FontFamily.Monospace, fontSize = 14.sp)
-        }
+        result?.let { Text(it, color = Accent, fontFamily = FontFamily.Monospace, fontSize = 14.sp) }
     }
 }
 
 @Composable
-private fun NestedCard() {
+private fun NestedManualCard() {
     var uid by remember { mutableStateOf("") }
     var chal by remember { mutableStateOf("") }
     var encChal by remember { mutableStateOf("") }
@@ -120,19 +195,11 @@ private fun NestedCard() {
     var rresp by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<String?>(null) }
     AppCard {
-        Text("Nested", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+        Text("Nested (manuell)", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
         Spacer(Modifier.height(8.dp))
         @Composable
         fun field(label: String, value: String, onChange: (String) -> Unit) {
-            OutlinedTextField(
-                value = value,
-                onValueChange = onChange,
-                label = { Text(label) },
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, color = TextPrimary),
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent, unfocusedBorderColor = de.jonte.chameleon.ui.OutlineColor, cursorColor = Accent, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
-                modifier = Modifier.fillMaxWidth()
-            )
+            OutlinedTextField(value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(6.dp))
         }
         field("UID", uid) { uid = it }
@@ -141,14 +208,19 @@ private fun NestedCard() {
         field("rchal", rchal) { rchal = it }
         field("rresp", rresp) { rresp = it }
         PrimaryButton(text = "Berechnen", onClick = {
-            val key = runCatching {
-                recoveryNested(uid.trim().toUInt(16), chal.trim().toUInt(16), encChal.trim().toUInt(16), rchal.trim().toUInt(16), rresp.trim().toUInt(16))
-            }.getOrNull()
+            val key = runCatching { recoveryNested(uid.trim().toUInt(16), chal.trim().toUInt(16), encChal.trim().toUInt(16), rchal.trim().toUInt(16), rresp.trim().toUInt(16)) }.getOrNull()
             result = if (key == null || key == 0uL) "Kein Schlüssel gefunden." else key.toString(16).padStart(12, '0')
         })
-        result?.let {
-            Spacer(Modifier.height(8.dp))
-            Text(it, color = Accent, fontFamily = FontFamily.Monospace, fontSize = 14.sp)
-        }
+        result?.let { Text(it, color = Accent, fontFamily = FontFamily.Monospace, fontSize = 14.sp) }
     }
+}
+
+private fun String.hexToBytesOrNull(): ByteArray? {
+    return try { hexToBytes() } catch (_: Exception) { null }
+}
+
+private fun ByteArray.toUIntBE(): UInt {
+    var r = 0u
+    for (b in this) r = (r shl 8) or (b.toUInt() and 0xFFu)
+    return r
 }
