@@ -71,7 +71,7 @@ fun IdLogScreen(viewModel: IdLogViewModel, onBack: () -> Unit) {
                 onValueChange = { viewModel.query.value = it },
                 placeholder = { Text(stringResource(R.string.idlog_search)) },
                 singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent, unfocusedBorderColor = de.jonte.chameleon.ui.OutlineColor, cursorColor = Accent, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent, unfocusedBorderColor = de.jonte.chameleon.ui.glassOutlineColor(), cursorColor = Accent, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
                 modifier = Modifier.fillMaxWidth()
             )
         }

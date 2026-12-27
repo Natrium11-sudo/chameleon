@@ -78,7 +78,7 @@ fun KeyBankScreen(viewModel: KeyBankViewModel, onBack: () -> Unit) {
                     label = { Text("Schlüssel (12 Hex-Zeichen)") },
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, color = TextPrimary),
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent, unfocusedBorderColor = de.jonte.chameleon.ui.OutlineColor, cursorColor = Accent, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent, unfocusedBorderColor = de.jonte.chameleon.ui.glassOutlineColor(), cursorColor = Accent, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))

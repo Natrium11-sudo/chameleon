@@ -124,6 +124,6 @@ fun KeyCrackScreen(viewModel: KeyCrackViewModel, connected: Boolean, onBack: () 
 
 @Composable
 private fun tfColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = Accent, unfocusedBorderColor = de.jonte.chameleon.ui.OutlineColor, cursorColor = Accent,
+    focusedBorderColor = Accent, unfocusedBorderColor = de.jonte.chameleon.ui.glassOutlineColor(), cursorColor = Accent,
     focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary
 )
