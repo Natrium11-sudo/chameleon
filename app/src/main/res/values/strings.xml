@@ -348,6 +348,15 @@
     <string name="recovery_fudan">Fudan</string>
     <string name="recovery_not_supported">Dieser Angriff wird von der offiziellen Firmware nicht unterstützt.</string>
 
+    <!-- Tools -->
+    <string name="t55xx_title">T55xx Block-Editor</string>
+    <string name="t55xx_subtitle">Rohe 32-Bit-Blöcke auf T55xx-Tags</string>
+    <string name="lf_analysis_title">LF-Signalanalyse</string>
+    <string name="hf_sniff_title">HF-Sniffing</string>
+    <string name="raw_hf_title">Rohe HF-Kommandos</string>
+    <string name="device_command_title">Geräte-Kommandos</string>
+    <string name="t55xx_password_cleaner">Passwort-Cleaner</string>
+
     <!-- Device settings -->
     <string name="device_settings_title">Geräte-Einstellungen</string>
     <string name="device_firmware_check">Firmware prüfen</string>
