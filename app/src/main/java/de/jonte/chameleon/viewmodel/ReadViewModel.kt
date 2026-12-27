@@ -131,6 +131,44 @@ class ReadViewModel(
         }
     }
 
+    fun quickRead() {
+        if (readJob?.isActive == true) return
+        _cardWrite.value = CardWriteState.Idle
+        _slotWrite.value = SlotWriteResult.Idle
+        _state.value = ReadState.Running(ReadMode.HF, ReadPhase.SCANNING, 0f)
+        readJob = viewModelScope.launch {
+            try {
+                val client = deviceManager.requireClient()
+                val reader = CardReader(client)
+                val scan = reader.scanHf()
+                if (scan == null) {
+                    _state.value = ReadState.Failed(errors.noCardText())
+                    return@launch
+                }
+                _state.value = ReadState.Running(ReadMode.HF, ReadPhase.KEYS, 0f)
+                val keyBytes = DefaultKeys.toKeyBytes(dictionariesProvider().ifEmpty { listOf(DefaultKeys.builtInDictionary) })
+                val keys = reader.findKeysWithDictionary(scan, keyBytes)
+                _state.value = ReadState.Running(ReadMode.HF, ReadPhase.DUMP, 0f)
+                val card = reader.readHfDump(scan, keys)
+                val activeSlot = deviceManager.slots.value.firstOrNull { it.active }?.index ?: 0
+                _slotWrite.value = SlotWriteResult.Running(0f)
+                val writer = CardWriter(client, reader)
+                writer.writeToSlot(activeSlot, card) { p ->
+                    _slotWrite.value = SlotWriteResult.Running(p.coerceIn(0f, 1f))
+                }
+                deviceManager.refreshSlots()
+                _slotWrite.value = SlotWriteResult.Done
+                val missing = if (scan.tagType.isMifareClassic) (scan.sectorCount * 2 - keys.size).coerceAtLeast(0) else 0
+                _state.value = ReadState.HfDone(HfReadResult(scan, keys, card, missing))
+            } catch (e: CancellationException) {
+                _state.value = ReadState.Cancelled
+            } catch (e: Exception) {
+                deviceManager.handleIfLost(e)
+                _state.value = ReadState.Failed(errors.of(e))
+            }
+        }
+    }
+
     fun stopRead() {
         if (_state.value is ReadState.Running) _state.value = ReadState.Cancelled
         readJob?.cancel()
