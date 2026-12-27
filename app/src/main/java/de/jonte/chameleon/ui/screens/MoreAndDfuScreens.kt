@@ -57,7 +57,12 @@ fun MoreScreen(
     onOpenBackup: () -> Unit,
     onOpenMagic: () -> Unit,
     onOpenQr: () -> Unit,
-    onOpenAdvancedRecovery: () -> Unit
+    onOpenAdvancedRecovery: () -> Unit,
+    onOpenT55xx: () -> Unit,
+    onOpenLfAnalysis: () -> Unit,
+    onOpenHfSniff: () -> Unit,
+    onOpenRawHf: () -> Unit,
+    onOpenDeviceCommand: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -94,6 +99,11 @@ fun MoreScreen(
         item { AppCard(onClick = onOpenMagic) { Text(stringResource(R.string.magic_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(stringResource(R.string.magic_subtitle), color = TextSecondary, fontSize = 13.sp) } }
         item { AppCard(onClick = onOpenQr) { Text(stringResource(R.string.qr_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(stringResource(R.string.qr_subtitle), color = TextSecondary, fontSize = 13.sp) } }
         item { AppCard(onClick = onOpenAdvancedRecovery) { Text("Erweiterte Key Recovery", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Mfkey32, Nested, Static Nested, Fudan", color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenT55xx) { Text(stringResource(R.string.t55xx_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(stringResource(R.string.t55xx_subtitle), color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenLfAnalysis) { Text(stringResource(R.string.lf_analysis_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("LF-Feld bzw. ADC-Samples", color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenHfSniff) { Text(stringResource(R.string.hf_sniff_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("ISO 14443-A-Verkehr mitschneiden", color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenRawHf) { Text(stringResource(R.string.raw_hf_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Rohe ISO 14443-A-Frames", color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenDeviceCommand) { Text(stringResource(R.string.device_command_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Numerische Firmware-Kommandos", color = TextSecondary, fontSize = 13.sp) } }
         item {
             AppCard {
                 Text(stringResource(R.string.more_about), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
