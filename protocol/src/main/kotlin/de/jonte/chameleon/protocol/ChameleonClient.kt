@@ -205,6 +205,10 @@ class ChameleonClient(
         requireOk(send(Cmd.SAVE_SETTINGS))
     }
 
+    suspend fun resetSettings() {
+        requireOk(send(Cmd.RESET_SETTINGS))
+    }
+
     // ----------------------------------------------------------------- slots
 
     suspend fun getActiveSlot(): Int {
