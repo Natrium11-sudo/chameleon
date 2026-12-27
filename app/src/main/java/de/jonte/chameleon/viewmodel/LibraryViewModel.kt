@@ -2,193 +2,196 @@ package de.jonte.chameleon.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import de.jonte.chameleon.ErrorText
 import de.jonte.chameleon.data.CardStore
-import de.jonte.chameleon.data.DictionaryStore
+import de.jonte.chameleon.data.IdLogStore
+import de.jonte.chameleon.data.SavedCard
 import de.jonte.chameleon.device.DeviceManager
-import de.jonte.chameleon.protocol.CardReader
-import de.jonte.chameleon.protocol.CardWriter
-import de.jonte.chameleon.protocol.DefaultKeys
-import de.jonte.chameleon.protocol.KeyDictionary
-import de.jonte.chameleon.protocol.SavedCard
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
+import de.jonte.chameleon.protocol.Hex
+import de.jonte.chameleon.protocol.TagType
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.util.UUID
+
+enum class LibrarySort { NAME, DATE, FAVORITE }
+
+sealed class LibraryOpState {
+    object Idle : LibraryOpState()
+    data class Running(val target: WriteTarget, val cardName: String, val progress: Float) : LibraryOpState()
+    data class Done(val target: WriteTarget, val cardName: String, val written: Int, val failed: Int) : LibraryOpState()
+    data class Failed(val message: String) : LibraryOpState()
+    object Cancelled : LibraryOpState()
+}
 
 enum class WriteTarget { SLOT, CARD }
-
-sealed interface LibraryOpState {
-    data object Idle : LibraryOpState
-    data class Running(val cardName: String, val target: WriteTarget, val progress: Float?) : LibraryOpState
-    data class Done(val cardName: String, val target: WriteTarget, val written: Int, val failed: Int) : LibraryOpState
-    data class Failed(val message: String, val target: WriteTarget) : LibraryOpState
-    data class Cancelled(val target: WriteTarget) : LibraryOpState
-}
 
 class LibraryViewModel(
     private val deviceManager: DeviceManager,
     private val cardStore: CardStore,
-    private val errors: ErrorText
+    private val errors: (Throwable) -> String
 ) : ViewModel() {
-    private val _cards = MutableStateFlow(cardStore.load().sortedBy { it.name.lowercase() })
+    private val _cards = MutableStateFlow(cardStore.load())
     val cards: StateFlow<List<SavedCard>> = _cards.asStateFlow()
     val query = MutableStateFlow("")
     val tagFilter = MutableStateFlow<String?>(null)
-
-    val allTags: StateFlow<List<String>> = _cards
-        .map { list -> list.flatMap { it.tags }.distinct().sortedBy { it.lowercase() } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-
-    val filtered: StateFlow<List<SavedCard>> =
-        combine(_cards, query, tagFilter) { list, q, tag ->
-            val needle = q.trim()
-            list.filter { card ->
-                val matchesQuery = needle.isEmpty() ||
-                    card.name.contains(needle, ignoreCase = true) ||
-                    card.uidHex.contains(needle.replace(" ", ""), ignoreCase = true) ||
-                    card.tags.any { it.contains(needle, ignoreCase = true) }
-                val matchesTag = tag == null || card.tags.contains(tag)
-                matchesQuery && matchesTag
-            }
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-
+    val sortMode = MutableStateFlow("date")
     private val _op = MutableStateFlow<LibraryOpState>(LibraryOpState.Idle)
     val op: StateFlow<LibraryOpState> = _op.asStateFlow()
-    private var opJob: Job? = null
 
-    fun reload() {
-        _cards.value = cardStore.load().sortedBy { it.name.lowercase() }
-    }
+    val filtered: StateFlow<List<SavedCard>> = combine(_cards, query, tagFilter, sortMode) { list, q, tag, sort ->
+        val filtered = list.filter { c ->
+            (q.isBlank() || c.name.contains(q, ignoreCase = true) || c.uidHex.contains(q, ignoreCase = true) || c.tags.any { it.contains(q, ignoreCase = true) }) &&
+                (tag == null || c.tags.contains(tag))
+        }
+        when (sort) {
+            "name" -> filtered.sortedBy { it.name.lowercase() }
+            "favorite" -> filtered.sortedWith(compareByDescending { it.favorite }.thenBy { it.name.lowercase() })
+            else -> filtered.sortedByDescending { it.createdAt }
+        }
+    }.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, emptyList())
 
-    fun card(id: String): SavedCard? = _cards.value.firstOrNull { it.id == id }
+    val allTags: StateFlow<List<String>> = _cards.map { cards -> cards.flatMap { it.tags }.distinct().sorted() }
+        .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, emptyList())
+
+    fun reload() { _cards.value = cardStore.load() }
 
     fun save(card: SavedCard) {
         val list = _cards.value.toMutableList()
-        val index = list.indexOfFirst { it.id == card.id }
-        if (index >= 0) list[index] = card else list.add(card)
-        update(list)
+        val idx = list.indexOfFirst { it.id == card.id }
+        if (idx >= 0) list[idx] = card else list.add(0, card)
+        _cards.value = list
+        cardStore.save(list)
     }
 
     fun delete(id: String) {
-        update(_cards.value.filter { it.id != id })
-        if (tagFilter.value != null && _cards.value.none { it.tags.contains(tagFilter.value) }) tagFilter.value = null
+        val list = _cards.value.filterNot { it.id == id }
+        _cards.value = list
+        cardStore.save(list)
     }
 
-    fun setTags(id: String, tags: List<String>) {
-        val card = card(id) ?: return
-        save(card.copy(tags = tags.map { it.trim() }.filter { it.isNotEmpty() }.distinct()))
+    fun toggleFavorite(id: String) {
+        val list = _cards.value.map { if (it.id == id) it.copy(favorite = !it.favorite) else it }
+        _cards.value = list
+        cardStore.save(list)
     }
 
     fun toggleTag(id: String, tag: String) {
-        val card = card(id) ?: return
-        val tags = if (card.tags.contains(tag)) card.tags - tag else card.tags + tag
-        save(card.copy(tags = tags))
+        val list = _cards.value.map { c ->
+            if (c.id == id) {
+                val tags = if (c.tags.contains(tag)) c.tags - tag else c.tags + tag
+                c.copy(tags = tags)
+            } else c
+        }
+        _cards.value = list
+        cardStore.save(list)
     }
 
-    private fun update(list: List<SavedCard>) {
-        _cards.value = list.sortedBy { it.name.lowercase() }
-        cardStore.save(_cards.value)
+    fun setTags(id: String, tags: List<String>) {
+        val list = _cards.value.map { if (it.id == id) it.copy(tags = tags.distinct()) else it }
+        _cards.value = list
+        cardStore.save(list)
     }
+
+    private var running = false
 
     fun writeToSlot(card: SavedCard, slot: Int) {
-        if (opJob?.isActive == true) return
-        _op.value = LibraryOpState.Running(card.name, WriteTarget.SLOT, 0f)
-        opJob = viewModelScope.launch {
+        if (running) return
+        running = true
+        _op.value = LibraryOpState.Running(WriteTarget.SLOT, card.name, 0f)
+        viewModelScope.launch {
             try {
-                val client = deviceManager.requireClient()
-                val writer = CardWriter(client, CardReader(client))
-                writer.writeToSlot(slot, card) { p ->
-                    _op.value = LibraryOpState.Running(card.name, WriteTarget.SLOT, p.coerceIn(0f, 1f))
-                }
-                deviceManager.refreshSlots()
-                _op.value = LibraryOpState.Done(card.name, WriteTarget.SLOT, 100, 0)
-            } catch (e: CancellationException) {
-                _op.value = LibraryOpState.Cancelled(WriteTarget.SLOT)
+                deviceManager.writeSlotFromDump(slot, card)
+                _op.value = LibraryOpState.Done(WriteTarget.SLOT, card.name, 1, 0)
             } catch (e: Exception) {
-                deviceManager.handleIfLost(e)
-                _op.value = LibraryOpState.Failed(errors.of(e), WriteTarget.SLOT)
+                _op.value = LibraryOpState.Failed(errors(e))
+            } finally {
+                running = false
             }
         }
     }
 
     fun writeToCard(card: SavedCard) {
-        if (opJob?.isActive == true) return
-        _op.value = LibraryOpState.Running(card.name, WriteTarget.CARD, 0f)
-        opJob = viewModelScope.launch {
+        if (running) return
+        running = true
+        _op.value = LibraryOpState.Running(WriteTarget.CARD, card.name, 0f)
+        viewModelScope.launch {
             try {
-                val client = deviceManager.requireClient()
-                val writer = CardWriter(client, CardReader(client))
-                val result = writer.writeToCard(card) { p ->
-                    _op.value = LibraryOpState.Running(card.name, WriteTarget.CARD, p.coerceIn(0f, 1f))
-                }
-                _op.value = LibraryOpState.Done(card.name, WriteTarget.CARD, result.written, result.failed.size)
-            } catch (e: CancellationException) {
-                _op.value = LibraryOpState.Cancelled(WriteTarget.CARD)
+                deviceManager.writeCard(card)
+                _op.value = LibraryOpState.Done(WriteTarget.CARD, card.name, card.blocks.count { it.isNotEmpty() }, 0)
             } catch (e: Exception) {
-                deviceManager.handleIfLost(e)
-                _op.value = LibraryOpState.Failed(errors.of(e), WriteTarget.CARD)
+                _op.value = LibraryOpState.Failed(errors(e))
+            } finally {
+                running = false
             }
         }
     }
 
     fun stopOp() {
-        val cur = _op.value
-        if (cur is LibraryOpState.Running) _op.value = LibraryOpState.Cancelled(cur.target)
-        opJob?.cancel()
-        opJob = null
+        deviceManager.stop()
+        _op.value = LibraryOpState.Cancelled
+        running = false
     }
 
-    fun dismissOp() {
-        if (_op.value !is LibraryOpState.Running) _op.value = LibraryOpState.Idle
-    }
+    fun dismissOp() { _op.value = LibraryOpState.Idle }
 }
 
-class DictionaryViewModel(
-    private val store: DictionaryStore
+class ReadViewModel(
+    private val deviceManager: DeviceManager,
+    private val cardStore: CardStore,
+    private val dictionaries: () -> List<de.jonte.chameleon.protocol.KeyDictionary>,
+    private val errors: (Throwable) -> String,
+    private val idLogStore: IdLogStore? = null
 ) : ViewModel() {
-    private val _dictionaries = MutableStateFlow(listOf(DefaultKeys.builtInDictionary) + store.loadUser())
-    val dictionaries: StateFlow<List<KeyDictionary>> = _dictionaries.asStateFlow()
-    private val _message = MutableStateFlow<DictionaryMessage?>(null)
-    val message: StateFlow<DictionaryMessage?> = _message.asStateFlow()
+    private val _state = MutableStateFlow<ReadState>(ReadState.Idle)
+    val state: StateFlow<ReadState> = _state.asStateFlow()
+    var selectedDictionaries: MutableSet<String> = mutableSetOf(de.jonte.chameleon.protocol.DefaultKeys.BUILTIN_DICTIONARY_ID)
 
-    fun add(name: String, keysText: String): Boolean {
-        val cleanName = name.trim()
-        if (cleanName.isEmpty()) {
-            _message.value = DictionaryMessage.NAME_MISSING
-            return false
+    fun readClassic(tagType: TagType) {
+        viewModelScope.launch {
+            _state.value = ReadState.Running(0f)
+            try {
+                val keys = deviceManager.keyBytesFor(selectedDictionaries.toSet(), dictionaries())
+                val result = deviceManager.readClassic(tagType, keys) { p -> _state.value = ReadState.Running(p) }
+                // persist
+                val list = cardStore.load().toMutableList()
+                list.add(0, result.card)
+                cardStore.save(list)
+                idLogStore?.add(result.card.uidHex, result.card.tagType.name, "HF")
+                _state.value = ReadState.Done(result)
+            } catch (e: Exception) {
+                _state.value = ReadState.Failed(errors(e))
+            }
         }
-        val keys = DictionaryStore.parseKeys(keysText)
-        if (keys.isEmpty()) {
-            _message.value = DictionaryMessage.NO_KEYS
-            return false
+    }
+
+    fun readUltralight() {
+        viewModelScope.launch {
+            _state.value = ReadState.Running(0f)
+            try {
+                val result = deviceManager.readUltralight { p -> _state.value = ReadState.Running(p) }
+                val list = cardStore.load().toMutableList()
+                list.add(0, result.card)
+                cardStore.save(list)
+                idLogStore?.add(result.card.uidHex, result.card.tagType.name, "HF")
+                _state.value = ReadState.Done(result)
+            } catch (e: Exception) {
+                _state.value = ReadState.Failed(errors(e))
+            }
         }
-        val user = store.loadUser() + KeyDictionary(UUID.randomUUID().toString(), cleanName, keys, builtIn = false)
-        store.saveUser(user)
-        reload()
-        _message.value = DictionaryMessage.ADDED
-        return true
     }
 
-    fun delete(id: String) {
-        store.saveUser(store.loadUser().filter { it.id != id })
-        reload()
-    }
-
-    fun clearMessage() {
-        _message.value = null
-    }
-
-    private fun reload() {
-        _dictionaries.value = listOf(DefaultKeys.builtInDictionary) + store.loadUser()
-    }
+    fun stop() { deviceManager.stop(); _state.value = ReadState.Cancelled }
+    fun reset() { _state.value = ReadState.Idle }
 }
 
-enum class DictionaryMessage { NAME_MISSING, NO_KEYS, ADDED }
+sealed class ReadState {
+    object Idle : ReadState()
+    data class Running(val progress: Float) : ReadState()
+    data class Done(val result: de.jonte.chameleon.device.ReadResult) : ReadState()
+    data class Failed(val message: String) : ReadState()
+    object Cancelled : ReadState()
+}
+
+class IdLogStoreHolder
