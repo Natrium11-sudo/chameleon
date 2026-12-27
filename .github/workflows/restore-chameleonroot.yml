@@ -21,11 +21,9 @@ jobs:
               "fun ChameleonRoot(container: AppContainer) {",
               "fun ChameleonRoot(container: AppContainer, themeMode: de.jonte.chameleon.data.AppThemeMode, onThemeModeChange: (de.jonte.chameleon.data.AppThemeMode) -> Unit) {",
           )
-          needle = "                        MoreScreen(\n"
-          replacement = "                        MoreScreen(\n                            themeMode = themeMode,\n                            onThemeModeChange = onThemeModeChange,\n"
-          if needle not in s:
-              raise SystemExit("MoreScreen anchor not found")
-          s = s.replace(needle, replacement, 1)
+          if "MoreScreen(" not in s:
+              raise SystemExit("MoreScreen not found")
+          s = s.replace("MoreScreen(", "MoreScreen(\n                            themeMode = themeMode,\n                            onThemeModeChange = onThemeModeChange,", 1)
           open(p, "w").write(s)
           PY
           git config user.name "github-actions[bot]"
