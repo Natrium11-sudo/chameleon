@@ -105,7 +105,7 @@ fun T55xxScreen(viewModel: T55xxViewModel, connected: Boolean, onBack: () -> Uni
 @Composable
 private fun tfColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = Accent,
-    unfocusedBorderColor = de.jonte.chameleon.ui.OutlineColor,
+    unfocusedBorderColor = de.jonte.chameleon.ui.glassOutlineColor(),
     cursorColor = Accent,
     focusedTextColor = TextPrimary,
     unfocusedTextColor = TextPrimary
