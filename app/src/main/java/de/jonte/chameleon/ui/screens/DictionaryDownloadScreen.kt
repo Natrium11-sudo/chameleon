@@ -142,6 +142,7 @@ fun DictionaryDownloadScreen(viewModel: DictionaryDownloadViewModel, onBack: () 
     if (showLinkDialog) {
         AlertDialog(
             onDismissRequest = { showLinkDialog = false },
+            containerColor = if (de.jonte.chameleon.ui.LocalAppThemeMode.current == de.jonte.chameleon.data.AppThemeMode.LIQUID_GLASS) de.jonte.chameleon.ui.Surface1.copy(alpha = 0.55f) else de.jonte.chameleon.ui.Surface2,
             title = { Text("Link importieren") },
             text = {
                 Column {

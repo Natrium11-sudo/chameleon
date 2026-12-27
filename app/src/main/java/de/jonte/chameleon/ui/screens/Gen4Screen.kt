@@ -73,6 +73,6 @@ fun Gen4Screen(viewModel: Gen4ViewModel, connected: Boolean, onBack: () -> Unit)
 
 @Composable
 private fun tfColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = Accent, unfocusedBorderColor = de.jonte.chameleon.ui.OutlineColor, cursorColor = Accent,
+    focusedBorderColor = Accent, unfocusedBorderColor = de.jonte.chameleon.ui.glassOutlineColor(), cursorColor = Accent,
     focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary
 )
