@@ -51,7 +51,7 @@ fun BackupScreen(cardStore: CardStore, dictionaryStore: DictionaryStore, idLogSt
         val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
         if (text != null) {
             Backup.import(text, cardStore, dictionaryStore, idLogStore)
-            message = "Backup wiederhergestellt."
+            message = context.getString(R.string.backup_restored)
         }
     }
 
@@ -63,23 +63,23 @@ fun BackupScreen(cardStore: CardStore, dictionaryStore: DictionaryStore, idLogSt
             IconButton(onClick = onBack) {
                 Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = TextPrimary)
             }
-            Text("Backups", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
+            Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
         }
         if (message != null) AppCard { Text(message!!, color = Accent) }
         AppCard {
-            Text("Bibliothek und Einstellungen sichern oder wieder einlesen.", color = TextSecondary, fontSize = 14.sp)
+            Text(stringResource(R.string.backup_text), color = TextSecondary, fontSize = 14.sp)
             Spacer(Modifier.height(12.dp))
-            PrimaryButton(text = "Backup exportieren", onClick = {
+            PrimaryButton(text = stringResource(R.string.backup_export), onClick = {
                 val content = Backup.export(cardStore, dictionaryStore, idLogStore)
                 val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                     type = "text/plain"
                     putExtra(android.content.Intent.EXTRA_SUBJECT, "chameleon-backup.json")
                     putExtra(android.content.Intent.EXTRA_TEXT, content)
                 }
-                context.startActivity(android.content.Intent.createChooser(intent, "Teilen"))
+                context.startActivity(android.content.Intent.createChooser(intent, context.getString(R.string.io_share)))
             })
             Spacer(Modifier.height(8.dp))
-            SecondaryButton(text = "Backup importieren", onClick = { importer.launch(arrayOf("*/*")) })
+            SecondaryButton(text = stringResource(R.string.backup_import), onClick = { importer.launch(arrayOf("*/*")) })
         }
     }
 }

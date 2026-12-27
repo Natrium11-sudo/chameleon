@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.jonte.chameleon.R
 import de.jonte.chameleon.protocol.DumpDiff
+import de.jonte.chameleon.protocol.SavedCard
 import de.jonte.chameleon.ui.Accent
 import de.jonte.chameleon.ui.AppCard
 import de.jonte.chameleon.ui.SecondaryButton
@@ -56,22 +57,22 @@ fun DumpCompareScreen(viewModel: LibraryViewModel, onBack: () -> Unit) {
                 IconButton(onClick = onBack) {
                     Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = TextPrimary)
                 }
-                Text("Dump-Vergleich", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(stringResource(R.string.compare_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
             }
         }
         item {
             AppCard {
-                Text("Linke Karte", color = TextSecondary, fontSize = 13.sp)
+                Text(stringResource(R.string.compare_left), color = TextSecondary, fontSize = 13.sp)
                 cards.forEachIndexed { i, c ->
-                    SecondaryButton(text = c.name.ifBlank { "Ohne Namen" }, onClick = { left = i }, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp))
+                    SecondaryButton(text = c.name.ifBlank { stringResource(R.string.compare_no_name) }, onClick = { left = i }, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp))
                 }
             }
         }
         item {
             AppCard {
-                Text("Rechte Karte", color = TextSecondary, fontSize = 13.sp)
+                Text(stringResource(R.string.compare_right), color = TextSecondary, fontSize = 13.sp)
                 cards.forEachIndexed { i, c ->
-                    SecondaryButton(text = c.name.ifBlank { "Ohne Namen" }, onClick = { right = i }, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp))
+                    SecondaryButton(text = c.name.ifBlank { stringResource(R.string.compare_no_name) }, onClick = { right = i }, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp))
                 }
             }
         }
@@ -80,8 +81,8 @@ fun DumpCompareScreen(viewModel: LibraryViewModel, onBack: () -> Unit) {
                 AppCard(highlighted = true) {
                     Text(diff.summary, color = Accent, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                     Spacer(Modifier.height(6.dp))
-                    Text("Blöcke verglichen: ${diff.blocksCompared}", color = TextSecondary, fontSize = 13.sp)
-                    Text("Unterschiedliche Blöcke: ${diff.changedBlocks.size}", color = TextSecondary, fontSize = 13.sp)
+                    Text(stringResource(R.string.compare_blocks, diff.blocksCompared), color = TextSecondary, fontSize = 13.sp)
+                    Text(stringResource(R.string.compare_changed_blocks, diff.changedBlocks.size), color = TextSecondary, fontSize = 13.sp)
                 }
             }
             items(diff.changedBlocks) { d ->
