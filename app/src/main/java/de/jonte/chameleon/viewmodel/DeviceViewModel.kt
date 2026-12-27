@@ -2,6 +2,7 @@ package de.jonte.chameleon.viewmodel
 
 import de.jonte.chameleon.ErrorText
 import de.jonte.chameleon.device.DeviceManager
+import de.jonte.chameleon.device.SlotState
 import de.jonte.chameleon.device.DeviceTarget
 import de.jonte.chameleon.protocol.DeviceDisconnectedException
 import de.jonte.chameleon.protocol.SavedCard
@@ -10,6 +11,8 @@ import androidx.lifecycle.viewModelScope
 import de.jonte.chameleon.device.ScanError
 import de.jonte.chameleon.protocol.CardReader
 import de.jonte.chameleon.protocol.CardWriter
+import de.jonte.chameleon.protocol.ChameleonClient
+import de.jonte.chameleon.protocol.HfCardData
 import de.jonte.chameleon.protocol.Frequency
 import de.jonte.chameleon.protocol.TagType
 import kotlinx.coroutines.CancellationException
@@ -146,6 +149,7 @@ class SlotsViewModel(
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
     private var writeJob: Job? = null
+    private var copyJob: Job? = null
 
     fun refresh() {
         loadLocal()
@@ -272,6 +276,105 @@ class SlotsViewModel(
 
     fun dismissWriteState() {
         if (_writeState.value !is SlotWriteState.Running) _writeState.value = SlotWriteState.Idle
+    }
+
+    data class SlotSnapshot(
+        val type: TagType,
+        val name: String,
+        val enabled: Boolean,
+        val color: Int?,
+        val anti: HfCardData?,
+        val classic: ByteArray?,
+        val ultra: ByteArray?
+    )
+
+    private suspend fun readSnapshot(client: ChameleonClient, slot: Int, frequency: Frequency): SlotSnapshot {
+        val isHf = frequency == Frequency.HF
+        val st = slots.value.getOrNull(slot) ?: SlotState(slot)
+        val type = if (isHf) st.hfType else st.lfType
+        val name = if (isHf) st.hfName else st.lfName
+        val enabled = if (isHf) st.hfEnabled else st.lfEnabled
+        val color = colorStore.get(slot)
+        var anti: HfCardData? = null
+        var classic: ByteArray? = null
+        var ultra: ByteArray? = null
+        if (isHf && type.isHf && type != TagType.UNKNOWN) {
+            client.setActiveSlot(slot)
+            anti = try { client.getEmuAntiCollision() } catch (_: Exception) { null }
+            try {
+                when {
+                    type.isMifareClassic -> classic = client.getClassicEmulatorBlocks(0, type.blockCount)
+                    type.isUltralight -> ultra = client.getUltralightEmulatorPages(0, type.blockCount)
+                }
+            } catch (_: Exception) {
+            }
+        }
+        return SlotSnapshot(type, name, enabled, color, anti, classic, ultra)
+    }
+
+    private suspend fun writeSnapshot(client: ChameleonClient, slot: Int, frequency: Frequency, snap: SlotSnapshot) {
+        val isHf = frequency == Frequency.HF
+        client.setSlotType(slot, snap.type)
+        if (snap.type != TagType.UNKNOWN) client.setSlotDefaultData(slot, snap.type)
+        client.setSlotName(slot, frequency, snap.name)
+        client.enableSlot(slot, frequency, snap.enabled)
+        if (snap.color == null) colorStore.clear(slot) else colorStore.set(slot, snap.color)
+        if (isHf && snap.type.isHf && snap.type != TagType.UNKNOWN) {
+            client.setActiveSlot(slot)
+            snap.anti?.let { try { client.setEmuAntiCollision(it) } catch (_: Exception) {} }
+            snap.classic?.let { try { client.setClassicEmulatorBlocks(0, it) } catch (_: Exception) {} }
+            snap.ultra?.let { try { client.setUltralightEmulatorPages(0, it) } catch (_: Exception) {} }
+        }
+    }
+
+    fun copySlot(source: Int, target: Int, frequency: Frequency) {
+        if (source == target) {
+            _message.value = "Quell- und Zielslot müssen verschieden sein."
+            return
+        }
+        if (copyJob?.isActive == true) return
+        copyJob = viewModelScope.launch {
+            try {
+                val client = deviceManager.requireClient()
+                val snap = readSnapshot(client, source, frequency)
+                writeSnapshot(client, target, frequency, snap)
+                client.saveSlotNicks()
+                deviceManager.refreshSlots()
+                loadLocal()
+                _message.value = "Slot kopiert."
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                deviceManager.handleIfLost(e)
+                _message.value = errors.of(e)
+            }
+        }
+    }
+
+    fun swapSlots(a: Int, b: Int, frequency: Frequency) {
+        if (a == b) {
+            _message.value = "Zwei verschiedene Slots wählen."
+            return
+        }
+        if (copyJob?.isActive == true) return
+        copyJob = viewModelScope.launch {
+            try {
+                val client = deviceManager.requireClient()
+                val snapA = readSnapshot(client, a, frequency)
+                val snapB = readSnapshot(client, b, frequency)
+                writeSnapshot(client, a, frequency, snapB)
+                writeSnapshot(client, b, frequency, snapA)
+                client.saveSlotNicks()
+                deviceManager.refreshSlots()
+                loadLocal()
+                _message.value = "Slots getauscht."
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                deviceManager.handleIfLost(e)
+                _message.value = errors.of(e)
+            }
+        }
     }
 
     fun consumeMessage() {
