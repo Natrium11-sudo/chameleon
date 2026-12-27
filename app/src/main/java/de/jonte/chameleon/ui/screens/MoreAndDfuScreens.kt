@@ -29,7 +29,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.jonte.chameleon.BuildConfig
 import de.jonte.chameleon.R
 import de.jonte.chameleon.device.LinkType
+import de.jonte.chameleon.data.AppThemeMode
 import de.jonte.chameleon.ui.Accent
+import de.jonte.chameleon.ui.ChipButton
 import de.jonte.chameleon.ui.AppCard
 import de.jonte.chameleon.ui.NoticeCard
 import de.jonte.chameleon.ui.PrimaryButton
@@ -47,6 +49,8 @@ import de.jonte.chameleon.viewmodel.DfuViewModel
 
 @Composable
 fun MoreScreen(
+    themeMode: AppThemeMode = AppThemeMode.LIQUID_GLASS,
+    onThemeModeChange: (AppThemeMode) -> Unit = {},
     onOpenRecovery: () -> Unit,
     onOpenDfu: () -> Unit,
     onOpenDictionaries: () -> Unit,
@@ -83,6 +87,24 @@ fun MoreScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item { ScreenTitle(stringResource(R.string.more_title), stringResource(R.string.more_subtitle)) }
+        item {
+            AppCard {
+                Text(stringResource(R.string.more_design), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ChipButton(
+                        text = stringResource(R.string.theme_dark),
+                        selected = themeMode == AppThemeMode.DARK,
+                        onClick = { onThemeModeChange(AppThemeMode.DARK) }
+                    )
+                    ChipButton(
+                        text = stringResource(R.string.theme_liquid_glass),
+                        selected = themeMode == AppThemeMode.LIQUID_GLASS,
+                        onClick = { onThemeModeChange(AppThemeMode.LIQUID_GLASS) }
+                    )
+                }
+            }
+        }
         item {
             AppCard(onClick = onOpenRecovery) {
                 Text(stringResource(R.string.more_recovery), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
