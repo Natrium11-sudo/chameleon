@@ -12,6 +12,8 @@ data class SavedCard(
     /** Dump: 32 hex chars per Classic block or 8 hex chars per Ultralight page. "" = unreadable. */
     val blocks: List<String> = emptyList(),
     val tags: List<String> = emptyList(),
+    val favorite: Boolean = false,
+    val note: String = "",
     val keys: List<FoundKey> = emptyList(),
     val ultralightVersionHex: String = "",
     val ultralightSignatureHex: String = "",

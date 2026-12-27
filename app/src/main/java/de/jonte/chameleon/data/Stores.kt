@@ -11,6 +11,7 @@ import java.io.File
 
 /** Stores the card library as a JSON file in the app's private folder. */
 open class CardStore(private val file: File) {
+    fun file(): File = file
     constructor(context: Context) : this(File(context.filesDir, "cards.json"))
     private val lock = Any()
 
@@ -49,6 +50,8 @@ open class CardStore(private val file: File) {
         o.put("ats", c.atsHex)
         o.put("blocks", JSONArray(c.blocks))
         o.put("tags", JSONArray(c.tags))
+        o.put("favorite", c.favorite)
+        o.put("note", c.note)
         val keys = JSONArray()
         for (k in c.keys) {
             keys.put(JSONObject().put("sector", k.sector).put("type", k.keyType.toString()).put("key", k.keyHex))
@@ -66,6 +69,8 @@ open class CardStore(private val file: File) {
         val blocks = (0 until blocksArr.length()).map { blocksArr.optString(it, "") }
         val tagsArr = o.optJSONArray("tags") ?: JSONArray()
         val tags = (0 until tagsArr.length()).map { tagsArr.optString(it, "") }.filter { it.isNotEmpty() }
+        val favorite = o.optBoolean("favorite", false)
+        val note = o.optString("note", "")
         val keysArr = o.optJSONArray("keys") ?: JSONArray()
         val keys = (0 until keysArr.length()).mapNotNull { i ->
             val k = keysArr.optJSONObject(i) ?: return@mapNotNull null
@@ -83,6 +88,8 @@ open class CardStore(private val file: File) {
             atsHex = o.optString("ats"),
             blocks = blocks,
             tags = tags,
+            favorite = favorite,
+            note = note,
             keys = keys,
             ultralightVersionHex = o.optString("ulVersion"),
             ultralightSignatureHex = o.optString("ulSignature"),
@@ -94,6 +101,7 @@ open class CardStore(private val file: File) {
 
 /** User dictionaries for key recovery. The built-in dictionary always exists. */
 open class DictionaryStore(private val file: File) {
+    fun file(): File = file
     constructor(context: Context) : this(File(context.filesDir, "dictionaries.json"))
     private val lock = Any()
 
