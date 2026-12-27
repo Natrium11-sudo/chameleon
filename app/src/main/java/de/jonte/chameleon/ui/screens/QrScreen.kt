@@ -43,6 +43,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.zxing.BarcodeFormat
+import com.google.zxing.BinaryBitmap
 import com.google.zxing.MultiFormatReader
 import com.google.zxing.NotFoundException
 import com.google.zxing.RGBLuminanceSource
@@ -133,7 +134,7 @@ fun QrScreen(viewModel: LibraryViewModel, onBack: () -> Unit) {
                                     val pixels = IntArray(bitmap.width * bitmap.height)
                                     bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
                                     val source = RGBLuminanceSource(bitmap.width, bitmap.height, pixels)
-                                    val binary = com.google.zxing.common.BinaryBitmap(HybridBinarizer(source))
+                                    val binary = BinaryBitmap(HybridBinarizer(source))
                                     try {
                                         val reader = MultiFormatReader()
                                         reader.setHints(mapOf(com.google.zxing.DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE)))
