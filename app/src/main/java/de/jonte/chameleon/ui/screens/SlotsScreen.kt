@@ -88,6 +88,9 @@ fun SlotsScreen(viewModel: SlotsViewModel, connected: Boolean) {
     val message by viewModel.message.collectAsStateWithLifecycle()
     var editTarget by remember { mutableStateOf<Pair<Int, Frequency>?>(null) }
     var pickTarget by remember { mutableStateOf<Pair<Int, Frequency>?>(null) }
+    var copySource by remember { mutableStateOf(0) }
+    var copyTarget by remember { mutableStateOf(1) }
+    var copyFreq by remember { mutableStateOf(Frequency.HF) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -142,6 +145,47 @@ fun SlotsScreen(viewModel: SlotsViewModel, connected: Boolean) {
 
         if (!connected) {
             item { NoticeCard(stringResource(R.string.not_connected_hint)) }
+        }
+
+        item {
+            AppCard {
+                Text("Slot-Verwaltung", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Spacer(Modifier.height(10.dp))
+                SelectorRow(
+                    label = "Quellslot",
+                    selected = copySource,
+                    options = (0 until 8).toList(),
+                    optionLabel = { "Slot ${it + 1}" },
+                    onSelect = { copySource = it }
+                )
+                SelectorRow(
+                    label = "Zielslot",
+                    selected = copyTarget,
+                    options = (0 until 8).toList(),
+                    optionLabel = { "Slot ${it + 1}" },
+                    onSelect = { copyTarget = it }
+                )
+                SelectorRow(
+                    label = "Frequenz",
+                    selected = copyFreq,
+                    options = listOf(Frequency.HF, Frequency.LF),
+                    optionLabel = { if (it == Frequency.HF) "HF" else "LF" },
+                    onSelect = { copyFreq = it }
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PrimaryButton(
+                        text = stringResource(R.string.slots_copy),
+                        onClick = { viewModel.copySlot(copySource, copyTarget, copyFreq) },
+                        enabled = connected
+                    )
+                    SecondaryButton(
+                        text = stringResource(R.string.slots_swap),
+                        onClick = { viewModel.swapSlots(copySource, copyTarget, copyFreq) },
+                        enabled = connected
+                    )
+                }
+            }
         }
 
         item {
