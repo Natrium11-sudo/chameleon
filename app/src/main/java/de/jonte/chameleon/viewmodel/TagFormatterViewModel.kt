@@ -49,7 +49,7 @@ class TagFormatterViewModel(
                             val trailer = defaultKey + byteArrayOf(0xFF.toByte(), 0x07.toByte(), 0x80.toByte(), 0x69.toByte()) + defaultKey
                             safeWrite { client.mf1WriteBlock(block, MifareUtil.KEY_A, defaultKey, trailer) }
                         } else {
-                            safeWrite { client.mf1WriteBlock(block, MifareUtil.KEY_A, defaultKey, trailer) }
+                            safeWrite { client.mf1WriteBlock(block, MifareUtil.KEY_A, defaultKey, ByteArray(16)) }
                         }
                         _state.value = TagFormatState.Running((block + 1).toFloat() / count)
                     }
