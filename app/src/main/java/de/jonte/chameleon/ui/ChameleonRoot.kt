@@ -50,6 +50,12 @@ import de.jonte.chameleon.ui.screens.BackupScreen
 import de.jonte.chameleon.ui.screens.MagicScreen
 import de.jonte.chameleon.ui.screens.QrScreen
 import de.jonte.chameleon.ui.screens.T55xxScreen
+import de.jonte.chameleon.ui.screens.QuickReadScreen
+import de.jonte.chameleon.ui.screens.TagFormatterScreen
+import de.jonte.chameleon.ui.screens.KeyBankScreen
+import de.jonte.chameleon.ui.screens.DeviceSettingsScreen
+import de.jonte.chameleon.ui.screens.UtilScreen
+import de.jonte.chameleon.ui.screens.DumpKeysScreen
 import de.jonte.chameleon.ui.screens.LfAnalysisScreen
 import de.jonte.chameleon.ui.screens.HfSniffScreen
 import de.jonte.chameleon.ui.screens.RawHfScreen
@@ -80,6 +86,9 @@ import de.jonte.chameleon.viewmodel.LfAnalysisViewModel
 import de.jonte.chameleon.viewmodel.HfSniffViewModel
 import de.jonte.chameleon.viewmodel.RawHfViewModel
 import de.jonte.chameleon.viewmodel.DeviceCommandViewModel
+import de.jonte.chameleon.viewmodel.KeyBankViewModel
+import de.jonte.chameleon.viewmodel.TagFormatterViewModel
+import de.jonte.chameleon.viewmodel.DeviceSettingsViewModel
 import de.jonte.chameleon.viewmodel.SlotsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -108,6 +117,12 @@ object Routes {
     const val HF_SNIFF = "hfsniff"
     const val RAW_HF = "rawhf"
     const val DEVICE_COMMAND = "devicecommand"
+    const val QUICK_READ = "quickread"
+    const val TAG_FORMATTER = "tagformatter"
+    const val KEY_BANK = "keybank"
+    const val DEVICE_SETTINGS = "devicesettings"
+    const val UTILS = "utils"
+    const val DUMP_KEYS = "dumpkeys"
 }
 
 @Composable
@@ -160,6 +175,15 @@ fun ChameleonRoot(container: AppContainer) {
     })
     val deviceCommandVm: DeviceCommandViewModel = viewModel(factory = viewModelFactory {
         initializer { DeviceCommandViewModel(container.deviceManager, container.errors) }
+    })
+    val keyBankVm: KeyBankViewModel = viewModel(factory = viewModelFactory {
+        initializer { KeyBankViewModel(container.keyBankStore) }
+    })
+    val tagFormatterVm: TagFormatterViewModel = viewModel(factory = viewModelFactory {
+        initializer { TagFormatterViewModel(container.deviceManager, container.errors) }
+    })
+    val deviceSettingsVm: DeviceSettingsViewModel = viewModel(factory = viewModelFactory {
+        initializer { DeviceSettingsViewModel(container.deviceManager, container.errors) }
     })
 
     val deviceState by deviceVm.state.collectAsStateWithLifecycle()
@@ -255,7 +279,13 @@ fun ChameleonRoot(container: AppContainer) {
                     onOpenLfAnalysis = { navController.navigate(Routes.LF_ANALYSIS) },
                     onOpenHfSniff = { navController.navigate(Routes.HF_SNIFF) },
                     onOpenRawHf = { navController.navigate(Routes.RAW_HF) },
-                    onOpenDeviceCommand = { navController.navigate(Routes.DEVICE_COMMAND) }
+                    onOpenDeviceCommand = { navController.navigate(Routes.DEVICE_COMMAND) },
+                    onOpenQuickRead = { navController.navigate(Routes.QUICK_READ) },
+                    onOpenTagFormatter = { navController.navigate(Routes.TAG_FORMATTER) },
+                    onOpenKeyBank = { navController.navigate(Routes.KEY_BANK) },
+                    onOpenDeviceSettings = { navController.navigate(Routes.DEVICE_SETTINGS) },
+                    onOpenUtils = { navController.navigate(Routes.UTILS) },
+                    onOpenDumpKeys = { navController.navigate(Routes.DUMP_KEYS) }
                 )
             }
             composable(Routes.RECOVERY) {
@@ -320,6 +350,25 @@ fun ChameleonRoot(container: AppContainer) {
             }
             composable(Routes.DEVICE_COMMAND) {
                 DeviceCommandScreen(deviceCommandVm, connected, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.QUICK_READ) {
+                QuickReadScreen(readVm, connected, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.TAG_FORMATTER) {
+                TagFormatterScreen(tagFormatterVm, connected, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.KEY_BANK) {
+                KeyBankScreen(keyBankVm, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.DEVICE_SETTINGS) {
+                DeviceSettingsScreen(deviceSettingsVm, connected, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.UTILS) {
+                UtilScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.DUMP_KEYS) {
+                LaunchedEffect(Unit) { libraryVm.reload() }
+                DumpKeysScreen(libraryVm, onBack = { navController.popBackStack() })
             }
         }
     }
