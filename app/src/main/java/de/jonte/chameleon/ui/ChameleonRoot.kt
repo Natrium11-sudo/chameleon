@@ -49,6 +49,11 @@ import de.jonte.chameleon.device.DeviceState
 import de.jonte.chameleon.ui.screens.BackupScreen
 import de.jonte.chameleon.ui.screens.MagicScreen
 import de.jonte.chameleon.ui.screens.QrScreen
+import de.jonte.chameleon.ui.screens.T55xxScreen
+import de.jonte.chameleon.ui.screens.LfAnalysisScreen
+import de.jonte.chameleon.ui.screens.HfSniffScreen
+import de.jonte.chameleon.ui.screens.RawHfScreen
+import de.jonte.chameleon.ui.screens.DeviceCommandScreen
 import de.jonte.chameleon.ui.screens.AdvancedRecoveryScreen
 import de.jonte.chameleon.ui.screens.CardDetailScreen
 import de.jonte.chameleon.ui.screens.DeviceScreen
@@ -70,6 +75,11 @@ import de.jonte.chameleon.viewmodel.LibraryViewModel
 import de.jonte.chameleon.viewmodel.ReadViewModel
 import de.jonte.chameleon.viewmodel.IdLogViewModel
 import de.jonte.chameleon.viewmodel.RecoveryViewModel
+import de.jonte.chameleon.viewmodel.T55xxViewModel
+import de.jonte.chameleon.viewmodel.LfAnalysisViewModel
+import de.jonte.chameleon.viewmodel.HfSniffViewModel
+import de.jonte.chameleon.viewmodel.RawHfViewModel
+import de.jonte.chameleon.viewmodel.DeviceCommandViewModel
 import de.jonte.chameleon.viewmodel.SlotsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -93,6 +103,11 @@ object Routes {
     const val MAGIC = "magic"
     const val QR = "qr"
     const val ADVANCED_RECOVERY = "advancedrecovery"
+    const val T55XX = "t55xx"
+    const val LF_ANALYSIS = "lfanalysis"
+    const val HF_SNIFF = "hfsniff"
+    const val RAW_HF = "rawhf"
+    const val DEVICE_COMMAND = "devicecommand"
 }
 
 @Composable
@@ -130,6 +145,21 @@ fun ChameleonRoot(container: AppContainer) {
     })
     val dfuVm: DfuViewModel = viewModel(factory = viewModelFactory {
         initializer { DfuViewModel(container.deviceManager, container.errors) }
+    })
+    val t55xxVm: T55xxViewModel = viewModel(factory = viewModelFactory {
+        initializer { T55xxViewModel(container.deviceManager, container.errors) }
+    })
+    val lfAnalysisVm: LfAnalysisViewModel = viewModel(factory = viewModelFactory {
+        initializer { LfAnalysisViewModel(container.deviceManager, container.errors) }
+    })
+    val hfSniffVm: HfSniffViewModel = viewModel(factory = viewModelFactory {
+        initializer { HfSniffViewModel(container.deviceManager, container.errors) }
+    })
+    val rawHfVm: RawHfViewModel = viewModel(factory = viewModelFactory {
+        initializer { RawHfViewModel(container.deviceManager, container.errors) }
+    })
+    val deviceCommandVm: DeviceCommandViewModel = viewModel(factory = viewModelFactory {
+        initializer { DeviceCommandViewModel(container.deviceManager, container.errors) }
     })
 
     val deviceState by deviceVm.state.collectAsStateWithLifecycle()
@@ -180,7 +210,12 @@ fun ChameleonRoot(container: AppContainer) {
             }
             composable(Routes.SLOTS) {
                 LaunchedEffect(Unit) { slotsVm.loadLocal() }
-                SlotsScreen(slotsVm, connected)
+                SlotsScreen(
+                    viewModel = slotsVm,
+                    connected = connected,
+                    deviceName = (deviceState as? de.jonte.chameleon.device.DeviceState.Connected)?.target?.name,
+                    batteryPercent = deviceVm.info.value?.battery?.percent
+                )
             }
             composable(Routes.LIBRARY) {
                 LaunchedEffect(Unit) { libraryVm.reload() }
@@ -215,7 +250,12 @@ fun ChameleonRoot(container: AppContainer) {
                     onOpenBackup = { navController.navigate(Routes.BACKUP) },
                     onOpenMagic = { navController.navigate(Routes.MAGIC) },
                     onOpenQr = { navController.navigate(Routes.QR) },
-                    onOpenAdvancedRecovery = { navController.navigate(Routes.ADVANCED_RECOVERY) }
+                    onOpenAdvancedRecovery = { navController.navigate(Routes.ADVANCED_RECOVERY) },
+                    onOpenT55xx = { navController.navigate(Routes.T55XX) },
+                    onOpenLfAnalysis = { navController.navigate(Routes.LF_ANALYSIS) },
+                    onOpenHfSniff = { navController.navigate(Routes.HF_SNIFF) },
+                    onOpenRawHf = { navController.navigate(Routes.RAW_HF) },
+                    onOpenDeviceCommand = { navController.navigate(Routes.DEVICE_COMMAND) }
                 )
             }
             composable(Routes.RECOVERY) {
@@ -265,6 +305,21 @@ fun ChameleonRoot(container: AppContainer) {
             }
             composable(Routes.ADVANCED_RECOVERY) {
                 AdvancedRecoveryScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.T55XX) {
+                T55xxScreen(t55xxVm, connected, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.LF_ANALYSIS) {
+                LfAnalysisScreen(lfAnalysisVm, connected, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.HF_SNIFF) {
+                HfSniffScreen(hfSniffVm, connected, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.RAW_HF) {
+                RawHfScreen(rawHfVm, connected, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.DEVICE_COMMAND) {
+                DeviceCommandScreen(deviceCommandVm, connected, onBack = { navController.popBackStack() })
             }
         }
     }
