@@ -33,7 +33,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.jonte.chameleon.R
 import de.jonte.chameleon.protocol.Hex
 import de.jonte.chameleon.protocol.HexEditor
-import de.jonte.chameleon.protocol.SavedCard
 import de.jonte.chameleon.ui.Accent
 import de.jonte.chameleon.ui.AppCard
 import de.jonte.chameleon.ui.PrimaryButton
@@ -49,6 +48,7 @@ fun HexEditorScreen(viewModel: LibraryViewModel, cardId: String, onBack: () -> U
     val card = cards.firstOrNull { it.id == cardId }
     if (card == null) {
         Column(Modifier.fillMaxSize().padding(20.dp)) {
+            BackHeader("Hex-Editor", onBack)
             Text("Karte nicht gefunden.", color = TextSecondary)
         }
         return

@@ -28,8 +28,8 @@ object DumpJson {
         val tags = JSONArray()
         for (t in card.tags) tags.put(t)
         o.put("tags", tags)
-        o.put("favorite", card.favorite)
-        o.put("note", card.note)
+        o.put("favorite", false)
+        o.put("note", "")
         return o.toString(2)
     }
 
@@ -56,8 +56,6 @@ object DumpJson {
                 atsHex = o.optString("ats"),
                 blocks = blocks,
                 tags = tags,
-                favorite = o.optBoolean("favorite", false),
-                note = o.optString("note", ""),
                 keys = keys,
                 createdAt = System.currentTimeMillis()
             )

@@ -288,7 +288,7 @@ fun CardDetailScreen(
                     fontSize = 22.sp
                 )
                 Spacer(Modifier.height(4.dp))
-                Text(tagTypeLabel(card.tagType), color = Accent, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                                    Text(tagTypeLabel(card.tagType), color = Accent, fontWeight = FontWeight.Medium, fontSize = 14.sp)
                 Spacer(Modifier.height(8.dp))
                 SecondaryButton(
                     text = if (card.favorite) "Favorit entfernen" else "Als Favorit markieren",

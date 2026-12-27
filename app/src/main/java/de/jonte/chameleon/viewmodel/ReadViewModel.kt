@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.jonte.chameleon.ErrorText
 import de.jonte.chameleon.data.CardStore
+import de.jonte.chameleon.data.IdLogEntry
+import de.jonte.chameleon.data.IdLogStore
 import de.jonte.chameleon.device.DeviceManager
 import de.jonte.chameleon.protocol.CardReader
 import de.jonte.chameleon.protocol.CardWriter
@@ -17,6 +19,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -53,7 +56,8 @@ class ReadViewModel(
     private val deviceManager: DeviceManager,
     private val cardStore: CardStore,
     private val dictionariesProvider: () -> List<KeyDictionary>,
-    private val errors: ErrorText
+    private val errors: ErrorText,
+    private val idLogStore: IdLogStore? = null
 ) : ViewModel() {
     private val _state = MutableStateFlow<ReadState>(ReadState.Idle)
     val state: StateFlow<ReadState> = _state.asStateFlow()
@@ -92,6 +96,7 @@ class ReadViewModel(
                     (scan.sectorCount * 2 - keys.size).coerceAtLeast(0)
                 } else 0
                 _state.value = ReadState.HfDone(HfReadResult(scan, keys, card, missing))
+                idLogStore?.add(IdLogEntry(java.util.UUID.randomUUID().toString(), System.currentTimeMillis(), card.uidHex, scan.tagType.name, "HF"))
             } catch (e: CancellationException) {
                 _state.value = ReadState.Cancelled
             } catch (e: Exception) {
@@ -115,6 +120,7 @@ class ReadViewModel(
                     _state.value = ReadState.Failed(errors.noCardText())
                 } else {
                     _state.value = ReadState.LfDone(card)
+                    idLogStore?.add(IdLogEntry(java.util.UUID.randomUUID().toString(), System.currentTimeMillis(), card.uidHex, card.tagType.name, "LF"))
                 }
             } catch (e: CancellationException) {
                 _state.value = ReadState.Cancelled

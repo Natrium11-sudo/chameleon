@@ -15,8 +15,8 @@ data class IdLogEntry(
 )
 
 class IdLogStore(private val file: File) {
-    constructor(context: Context) : this(File(context.filesDir, "idlog.json"))
     fun file(): File = file
+    constructor(context: Context) : this(File(context.filesDir, "idlog.json"))
 
     fun load(): List<IdLogEntry> {
         if (!file.exists()) return emptyList()
