@@ -221,6 +221,11 @@ class FakeDeviceSim(
                 ok(cmd)
             }
             Cmd.EM410X_SCAN -> if (lfUid != null) ok(cmd, lfUid!!) else ok(cmd)
+            Cmd.LF_T55XX_WRITE -> ok(cmd)
+            Cmd.LF_T55XX_WRITE_FEATURES -> ok(cmd, byteArrayOf(1))
+            Cmd.LF_SNIFF -> ok(cmd, ByteArray(64) { (it * 7).toByte() })
+            Cmd.ADC_GENERIC_READ -> ok(cmd, ByteArray(32) { (it * 3).toByte() })
+            Cmd.HF14A_SNIFF -> ok(cmd, ByteArray(8) { (it * 5).toByte() })
             Cmd.HID_PROX_SCAN, Cmd.VIKING_SCAN, Cmd.JABLOTRON_SCAN, Cmd.PAC_SCAN, Cmd.IO_PROX_SCAN -> ok(cmd)
             Cmd.MF1_SET_ANTI_COLLISION, Cmd.SET_SLOT_DATA_DEFAULT, Cmd.SET_EM410X_ID -> ok(cmd)
             else -> Response(cmd, 0x40, ByteArray(0))

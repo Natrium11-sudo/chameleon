@@ -385,6 +385,26 @@ class SlotsViewModel(
         }
     }
 
+    fun enableAll(enabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                val client = deviceManager.requireClient()
+                for (slot in 0 until 8) {
+                    client.enableSlot(slot, Frequency.HF, enabled)
+                    client.enableSlot(slot, Frequency.LF, enabled)
+                }
+                deviceManager.refreshSlots()
+                loadLocal()
+                _message.value = if (enabled) "Slots aktiviert." else "Slots deaktiviert."
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                deviceManager.handleIfLost(e)
+                _message.value = errors.of(e)
+            }
+        }
+    }
+
     fun swapSlots(a: Int, b: Int, frequency: Frequency) {
         if (a == b) {
             _message.value = "Zwei verschiedene Slots wählen."
