@@ -68,7 +68,8 @@ fun MoreScreen(
     onOpenKeyBank: () -> Unit,
     onOpenDeviceSettings: () -> Unit,
     onOpenUtils: () -> Unit,
-    onOpenDumpKeys: () -> Unit
+    onOpenDumpKeys: () -> Unit,
+    onOpenBatchRead: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -116,6 +117,7 @@ fun MoreScreen(
         item { AppCard(onClick = onOpenDeviceSettings) { Text("Geräte-Einstellungen", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Speichern, Werksreset", color = TextSecondary, fontSize = 13.sp) } }
         item { AppCard(onClick = onOpenUtils) { Text("Werkzeuge", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("BCC, Prüfsummen, Daten", color = TextSecondary, fontSize = 13.sp) } }
         item { AppCard(onClick = onOpenDumpKeys) { Text("Dump zu Schlüsseln", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Schlüssel aus Dump ziehen", color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenBatchRead) { Text(stringResource(R.string.batch_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(stringResource(R.string.batch_hint), color = TextSecondary, fontSize = 13.sp) } }
         item {
             AppCard {
                 Text(stringResource(R.string.more_about), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
@@ -254,7 +256,7 @@ fun DfuScreen(
                         )
                         if (scanning) {
                             Spacer(Modifier.height(8.dp))
-                            Text(stringResource(R.string.dfu_scanning), color = Accent, fontSize = 13.sp)
+                            Text(stringResource(R.string.dfu_scanning), color = TextSecondary, fontSize = 13.sp)
                         }
                         Spacer(Modifier.height(10.dp))
                         if (devices.isEmpty() && !scanning) {
