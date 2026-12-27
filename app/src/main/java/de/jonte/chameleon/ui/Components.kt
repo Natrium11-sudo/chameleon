@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -49,14 +50,15 @@ import de.jonte.chameleon.R
 import de.jonte.chameleon.data.AppThemeMode
 import de.jonte.chameleon.protocol.TagType
 
-val CardShape = RoundedCornerShape(24.dp)
+val CardShape = RoundedCornerShape(28.dp)
+val PillShape = RoundedCornerShape(50)
 
 private val LiquidGlassBrush = androidx.compose.ui.graphics.Brush.verticalGradient(
     colors = listOf(
-        Color(0xFF1A2A3F),
-        Color(0xFF121826),
-        Color(0xFF0B0D10),
-        Color(0xFF161D2E)
+        Color(0xFF1E2F4A).copy(alpha = 0.55f),
+        Color(0xFF121826).copy(alpha = 0.35f),
+        Color(0xFF0B0D10).copy(alpha = 0.25f),
+        Color(0xFF161D2E).copy(alpha = 0.45f)
     )
 )
 
@@ -70,16 +72,16 @@ fun AppCard(
     val glass = LocalAppThemeMode.current == AppThemeMode.LIQUID_GLASS
     val border = BorderStroke(
         width = if (highlighted) 1.5.dp else 1.dp,
-        color = if (highlighted) Accent else if (glass) Color.White.copy(alpha = 0.16f) else OutlineColor.copy(alpha = 0.7f)
+        color = if (highlighted) Accent.copy(alpha = 0.85f) else if (glass) Color.White.copy(alpha = 0.26f) else OutlineColor.copy(alpha = 0.7f)
     )
-    val color = if (highlighted) Color(0xFF182A25) else if (glass) Surface1.copy(alpha = 0.42f) else Surface1
-    val elevation = if (glass) 12.dp else 0.dp
+    val color = if (highlighted) Color(0xFF182A25).copy(alpha = if (glass) 0.55f else 1f) else if (glass) Surface1.copy(alpha = 0.26f) else Surface1
+    val elevation = if (glass) 22.dp else 0.dp
     if (glass) {
-        Box(modifier = modifier.fillMaxWidth().shadow(elevation, CardShape, ambientColor = Color.Black.copy(alpha = 0.35f))) {
+        Box(modifier = modifier.fillMaxWidth().shadow(elevation, CardShape, ambientColor = Color.Black.copy(alpha = 0.45f))) {
             Box(
                 Modifier.matchParentSize()
                     .clip(CardShape)
-                    .blur(20.dp)
+                    .blur(26.dp)
                     .background(LiquidGlassBrush)
             )
             if (onClick != null) {
@@ -102,6 +104,22 @@ fun AppCard(
                     Column(Modifier.padding(20.dp), content = content)
                 }
             }
+            // glossy top light edge
+            Box(
+                Modifier.matchParentSize()
+                    .clip(CardShape)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.22f),
+                                Color.White.copy(alpha = 0.06f),
+                                Color.Transparent
+                            ),
+                            startY = 0f,
+                            endY = 120f
+                        )
+                    )
+            )
         }
     } else {
         if (onClick != null) {
@@ -147,15 +165,17 @@ fun PrimaryButton(
     enabled: Boolean = true,
     icon: ImageVector? = null
 ) {
+    val glass = LocalAppThemeMode.current == AppThemeMode.LIQUID_GLASS
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth().height(54.dp),
-        shape = RoundedCornerShape(16.dp),
+        modifier = modifier.fillMaxWidth().height(54.dp).shadow(if (glass) 10.dp else 0.dp, RoundedCornerShape(18.dp), ambientColor = Color.Black.copy(alpha = 0.3f)),
+        shape = RoundedCornerShape(18.dp),
+        border = if (glass) BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)) else null,
         colors = ButtonDefaults.buttonColors(
-            containerColor = Accent,
+            containerColor = if (glass) Accent.copy(alpha = 0.88f) else Accent,
             contentColor = Color(0xFF00201A),
-            disabledContainerColor = Surface3,
+            disabledContainerColor = if (glass) Surface3.copy(alpha = 0.5f) else Surface3,
             disabledContentColor = TextSecondary
         )
     ) {
@@ -176,13 +196,18 @@ fun SecondaryButton(
     icon: ImageVector? = null,
     tint: Color = Accent
 ) {
+    val glass = LocalAppThemeMode.current == AppThemeMode.LIQUID_GLASS
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.fillMaxWidth().height(50.dp),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, if (enabled) tint.copy(alpha = 0.6f) else OutlineColor),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = tint, disabledContentColor = TextSecondary)
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, if (enabled) (if (glass) Color.White.copy(alpha = 0.30f) else tint.copy(alpha = 0.6f)) else OutlineColor),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = if (glass) Surface1.copy(alpha = 0.22f) else Color.Transparent,
+            contentColor = if (glass) tint else tint,
+            disabledContentColor = TextSecondary
+        )
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -240,9 +265,10 @@ fun NoticeCard(
     actionText: String? = null,
     onAction: (() -> Unit)? = null
 ) {
-    val bg = if (isError) Color(0xFF3A1A1A) else Color(0xFF1A2A27)
+    val glass = LocalAppThemeMode.current == AppThemeMode.LIQUID_GLASS
+    val bg = if (isError) Color(0xFF3A1A1A).copy(alpha = if (glass) 0.55f else 1f) else Color(0xFF1A2A27).copy(alpha = if (glass) 0.55f else 1f)
     val fg = if (isError) Color(0xFFFFB4B4) else Color(0xFFB8F5E2)
-    Surface(shape = RoundedCornerShape(18.dp), color = bg, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(20.dp), color = bg, modifier = Modifier.fillMaxWidth(), border = if (glass) BorderStroke(1.dp, Color.White.copy(alpha = 0.20f)) else null, tonalElevation = if (glass) 6.dp else 0.dp) {
         Column(Modifier.padding(16.dp)) {
             Text(message, color = fg, fontSize = 14.sp)
             if (actionText != null && onAction != null) {
@@ -282,9 +308,11 @@ fun LabeledValue(label: String, value: String, mono: Boolean = false) {
 
 @Composable
 fun ChipButton(text: String, selected: Boolean, onClick: () -> Unit) {
+    val glass = LocalAppThemeMode.current == AppThemeMode.LIQUID_GLASS
     Surface(
         shape = RoundedCornerShape(50),
-        color = if (selected) Accent else Surface2,
+        color = if (selected) (if (glass) Accent.copy(alpha = 0.9f) else Accent) else (if (glass) Surface1.copy(alpha = 0.30f) else Surface2),
+        border = if (glass) BorderStroke(1.dp, if (selected) Color.White.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.18f)) else null,
         onClick = onClick
     ) {
         Text(
@@ -310,9 +338,11 @@ fun <T> SelectorRow(
     Row(modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = TextSecondary, fontSize = 14.sp, modifier = Modifier.weight(1f))
         Box {
+            val glass = LocalAppThemeMode.current == AppThemeMode.LIQUID_GLASS
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Surface2,
+                shape = RoundedCornerShape(14.dp),
+                color = if (glass) Surface1.copy(alpha = 0.30f) else Surface2,
+                border = if (glass) BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)) else null,
                 onClick = { expanded = true }
             ) {
                 Text(
@@ -326,7 +356,7 @@ fun <T> SelectorRow(
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
-                containerColor = Surface2
+                containerColor = if (LocalAppThemeMode.current == AppThemeMode.LIQUID_GLASS) Surface1.copy(alpha = 0.45f) else Surface2
             ) {
                 options.forEach { option ->
                     DropdownMenuItem(
