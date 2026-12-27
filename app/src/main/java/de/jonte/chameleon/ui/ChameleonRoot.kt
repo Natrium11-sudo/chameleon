@@ -47,6 +47,9 @@ import de.jonte.chameleon.R
 import de.jonte.chameleon.device.BlePermissions
 import de.jonte.chameleon.device.DeviceState
 import de.jonte.chameleon.ui.screens.BackupScreen
+import de.jonte.chameleon.ui.screens.MagicScreen
+import de.jonte.chameleon.ui.screens.QrScreen
+import de.jonte.chameleon.ui.screens.AdvancedRecoveryScreen
 import de.jonte.chameleon.ui.screens.CardDetailScreen
 import de.jonte.chameleon.ui.screens.DeviceScreen
 import de.jonte.chameleon.ui.screens.DumpCompareScreen
@@ -87,6 +90,9 @@ object Routes {
     const val IMPORT_EXPORT = "io"
     const val ID_LOG = "idlog"
     const val BACKUP = "backup"
+    const val MAGIC = "magic"
+    const val QR = "qr"
+    const val ADVANCED_RECOVERY = "advancedrecovery"
 }
 
 @Composable
@@ -206,7 +212,10 @@ fun ChameleonRoot(container: AppContainer) {
                     onOpenCompare = { navController.navigate(Routes.DUMP_COMPARE) },
                     onOpenIo = { navController.navigate(Routes.IMPORT_EXPORT) },
                     onOpenIdLog = { navController.navigate(Routes.ID_LOG) },
-                    onOpenBackup = { navController.navigate(Routes.BACKUP) }
+                    onOpenBackup = { navController.navigate(Routes.BACKUP) },
+                    onOpenMagic = { navController.navigate(Routes.MAGIC) },
+                    onOpenQr = { navController.navigate(Routes.QR) },
+                    onOpenAdvancedRecovery = { navController.navigate(Routes.ADVANCED_RECOVERY) }
                 )
             }
             composable(Routes.RECOVERY) {
@@ -245,6 +254,17 @@ fun ChameleonRoot(container: AppContainer) {
             }
             composable(Routes.BACKUP) {
                 BackupScreen(container.cardStore, container.dictionaryStore, container.idLogStore, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.MAGIC) {
+                LaunchedEffect(Unit) { libraryVm.reload() }
+                MagicScreen(libraryVm, connected, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.QR) {
+                LaunchedEffect(Unit) { libraryVm.reload() }
+                QrScreen(libraryVm, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.ADVANCED_RECOVERY) {
+                AdvancedRecoveryScreen(onBack = { navController.popBackStack() })
             }
         }
     }
