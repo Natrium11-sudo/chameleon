@@ -257,7 +257,7 @@ fun ChameleonRoot(container: AppContainer, themeMode: de.jonte.chameleon.data.Ap
     val topLevel = route in setOf(Routes.DEVICE, Routes.SLOTS, Routes.LIBRARY, Routes.READ, Routes.MORE)
 
     Scaffold(
-        containerColor = Bg,
+        containerColor = Color.Transparent,
         bottomBar = {
             if (topLevel) {
                 BottomBar(route) { target ->
