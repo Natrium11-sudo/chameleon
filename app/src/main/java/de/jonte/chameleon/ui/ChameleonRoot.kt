@@ -46,8 +46,13 @@ import de.jonte.chameleon.AppContainer
 import de.jonte.chameleon.R
 import de.jonte.chameleon.device.BlePermissions
 import de.jonte.chameleon.device.DeviceState
+import de.jonte.chameleon.ui.screens.BackupScreen
 import de.jonte.chameleon.ui.screens.CardDetailScreen
 import de.jonte.chameleon.ui.screens.DeviceScreen
+import de.jonte.chameleon.ui.screens.DumpCompareScreen
+import de.jonte.chameleon.ui.screens.HexEditorScreen
+import de.jonte.chameleon.ui.screens.IdLogScreen
+import de.jonte.chameleon.ui.screens.ImportExportScreen
 import de.jonte.chameleon.ui.screens.DfuScreen
 import de.jonte.chameleon.ui.screens.DictionaryScreen
 import de.jonte.chameleon.ui.screens.LibraryScreen
@@ -60,6 +65,7 @@ import de.jonte.chameleon.viewmodel.DfuViewModel
 import de.jonte.chameleon.viewmodel.DictionaryViewModel
 import de.jonte.chameleon.viewmodel.LibraryViewModel
 import de.jonte.chameleon.viewmodel.ReadViewModel
+import de.jonte.chameleon.viewmodel.IdLogViewModel
 import de.jonte.chameleon.viewmodel.RecoveryViewModel
 import de.jonte.chameleon.viewmodel.SlotsViewModel
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +82,11 @@ object Routes {
     const val RECOVERY = "recovery"
     const val DFU = "dfu"
     const val DICTIONARIES = "dictionaries"
+    const val HEX_EDITOR = "hex/{id}"
+    const val DUMP_COMPARE = "compare"
+    const val IMPORT_EXPORT = "io"
+    const val ID_LOG = "idlog"
+    const val BACKUP = "backup"
 }
 
 @Composable
@@ -100,8 +111,11 @@ fun ChameleonRoot(container: AppContainer) {
     })
     val readVm: ReadViewModel = viewModel(factory = viewModelFactory {
         initializer {
-            ReadViewModel(container.deviceManager, container.cardStore, { container.dictionaries() }, container.errors)
+            ReadViewModel(container.deviceManager, container.cardStore, { container.dictionaries() }, container.errors, container.idLogStore)
         }
+    })
+    val idLogVm: IdLogViewModel = viewModel(factory = viewModelFactory {
+        initializer { IdLogViewModel(container.idLogStore) }
     })
     val recoveryVm: RecoveryViewModel = viewModel(factory = viewModelFactory {
         initializer {
@@ -175,7 +189,8 @@ fun ChameleonRoot(container: AppContainer) {
                     libraryVm,
                     cardId = entry.arguments?.getString("id") ?: "",
                     connected = connected,
-                    onBack = { navController.popBackStack() }
+                    onBack = { navController.popBackStack() },
+                    onOpenHex = { id -> navController.navigate("hex/$id") }
                 )
             }
             composable(Routes.READ) {
@@ -186,7 +201,12 @@ fun ChameleonRoot(container: AppContainer) {
                 MoreScreen(
                     onOpenRecovery = { navController.navigate(Routes.RECOVERY) },
                     onOpenDfu = { navController.navigate(Routes.DFU) },
-                    onOpenDictionaries = { navController.navigate(Routes.DICTIONARIES) }
+                    onOpenDictionaries = { navController.navigate(Routes.DICTIONARIES) },
+                    onOpenHex = { navController.navigate(Routes.LIBRARY) },
+                    onOpenCompare = { navController.navigate(Routes.DUMP_COMPARE) },
+                    onOpenIo = { navController.navigate(Routes.IMPORT_EXPORT) },
+                    onOpenIdLog = { navController.navigate(Routes.ID_LOG) },
+                    onOpenBackup = { navController.navigate(Routes.BACKUP) }
                 )
             }
             composable(Routes.RECOVERY) {
@@ -207,6 +227,24 @@ fun ChameleonRoot(container: AppContainer) {
             composable(Routes.DICTIONARIES) {
                 LaunchedEffect(Unit) { dictionaryVm.clearMessage() }
                 DictionaryScreen(dictionaryVm, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.HEX_EDITOR, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
+                HexEditorScreen(libraryVm, cardId = entry.arguments?.getString("id") ?: "", onBack = { navController.popBackStack() })
+            }
+            composable(Routes.DUMP_COMPARE) {
+                LaunchedEffect(Unit) { libraryVm.reload() }
+                DumpCompareScreen(libraryVm, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.IMPORT_EXPORT) {
+                LaunchedEffect(Unit) { libraryVm.reload() }
+                ImportExportScreen(libraryVm, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.ID_LOG) {
+                LaunchedEffect(Unit) { idLogVm.reload() }
+                IdLogScreen(idLogVm, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.BACKUP) {
+                BackupScreen(container.cardStore, container.dictionaryStore, container.idLogStore, onBack = { navController.popBackStack() })
             }
         }
     }
