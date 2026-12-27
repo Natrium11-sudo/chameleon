@@ -62,7 +62,13 @@ fun MoreScreen(
     onOpenLfAnalysis: () -> Unit,
     onOpenHfSniff: () -> Unit,
     onOpenRawHf: () -> Unit,
-    onOpenDeviceCommand: () -> Unit
+    onOpenDeviceCommand: () -> Unit,
+    onOpenQuickRead: () -> Unit,
+    onOpenTagFormatter: () -> Unit,
+    onOpenKeyBank: () -> Unit,
+    onOpenDeviceSettings: () -> Unit,
+    onOpenUtils: () -> Unit,
+    onOpenDumpKeys: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -104,6 +110,12 @@ fun MoreScreen(
         item { AppCard(onClick = onOpenHfSniff) { Text(stringResource(R.string.hf_sniff_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("ISO 14443-A-Verkehr mitschneiden", color = TextSecondary, fontSize = 13.sp) } }
         item { AppCard(onClick = onOpenRawHf) { Text(stringResource(R.string.raw_hf_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Rohe ISO 14443-A-Frames", color = TextSecondary, fontSize = 13.sp) } }
         item { AppCard(onClick = onOpenDeviceCommand) { Text(stringResource(R.string.device_command_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Numerische Firmware-Kommandos", color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenQuickRead) { Text("Quick-Read", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Karte lesen, in Slot laden, Emulation starten", color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenTagFormatter) { Text("Tag-Formatter", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Karte löschen und auf Werkzustand setzen", color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenKeyBank) { Text("Schlüssel-Verwaltung", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Public, Private, History", color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenDeviceSettings) { Text("Geräte-Einstellungen", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Speichern, Werksreset", color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenUtils) { Text("Werkzeuge", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("BCC, Prüfsummen, Daten", color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenDumpKeys) { Text("Dump zu Schlüsseln", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Schlüssel aus Dump ziehen", color = TextSecondary, fontSize = 13.sp) } }
         item {
             AppCard {
                 Text(stringResource(R.string.more_about), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
