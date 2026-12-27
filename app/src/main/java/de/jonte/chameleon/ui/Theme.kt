@@ -1,10 +1,19 @@
 package de.jonte.chameleon.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import de.jonte.chameleon.data.AppThemeMode
+import de.jonte.chameleon.data.ThemeStore
 
 val Accent = Color(0xFF37D6A0)
 val AccentDim = Color(0xFF1F6E57)
@@ -58,10 +67,27 @@ private val ChameleonColors = darkColorScheme(
     onErrorContainer = Color(0xFFFFB4B4)
 )
 
+val LocalAppThemeMode = staticCompositionLocalOf { AppThemeMode.LIQUID_GLASS }
+
 @Composable
-fun ChameleonTheme(content: @Composable () -> Unit) {
-    // The app is always dark, independent of the system setting.
+fun ChameleonTheme(mode: AppThemeMode = AppThemeMode.LIQUID_GLASS, content: @Composable () -> Unit) {
     @Suppress("UNUSED_VARIABLE")
     val dark = isSystemInDarkTheme()
-    MaterialTheme(colorScheme = ChameleonColors, content = content)
+    val brush = if (mode == AppThemeMode.LIQUID_GLASS) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0xFF0E1A2B),
+                Color(0xFF121826),
+                Color(0xFF0B0D10),
+                Color(0xFF101522)
+            )
+        )
+    } else {
+        Brush.verticalGradient(colors = listOf(Bg, Bg))
+    }
+    CompositionLocalProvider(LocalAppThemeMode provides mode) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(brush)) {
+            MaterialTheme(colorScheme = ChameleonColors, content = content)
+        }
+    }
 }
