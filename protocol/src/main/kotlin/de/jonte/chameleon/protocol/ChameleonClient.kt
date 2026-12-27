@@ -24,6 +24,33 @@ data class BatteryInfo(val voltageMv: Int, val percent: Int, val condition: Int?
 
 enum class DeviceModel { ULTRA, LITE }
 
+data class HfConfig(val bcc: Int, val cl2: Int, val cl3: Int, val rats: Int)
+
+data class DetectionLogEntry(
+    val block: Int,
+    val keyType: Int,
+    val nested: Boolean,
+    val uid: ByteArray,
+    val nt: ByteArray,
+    val nr: ByteArray,
+    val ar: ByteArray
+)
+
+data class NestedEntry(val nt: ByteArray, val ntEnc: ByteArray, val parity: Int)
+
+data class DarksideData(
+    val uid: ByteArray,
+    val nt1: ByteArray,
+    val par: Long,
+    val ks1: Long,
+    val nr: Int,
+    val ar: Int
+)
+
+data class DarksideResult(val status: Int, val data: DarksideData?)
+
+data class StaticNestedResult(val uid: ByteArray, val nts: List<Pair<ByteArray, ByteArray>>)
+
 data class HfCardData(
     val uid: ByteArray,
     val atqa: ByteArray,
@@ -555,6 +582,225 @@ class ChameleonClient(
     suspend fun setIdteckEmulatorId(uid: ByteArray) = requireOk(send(Cmd.SET_IDTECK_ID, uid)).let { }
 
     // -------------------------------------------------------------- DFU entry
+
+    // Round 5: device settings, antenna/HF config, LED and buttons
+    suspend fun wipeAllData() {
+        requireOk(send(Cmd.WIPE_FDS))
+    }
+
+    suspend fun getAnimationMode(): Int {
+        val r = requireOk(send(Cmd.GET_ANIMATION_MODE))
+        return if (r.data.isNotEmpty()) r.data[0].toInt() and 0xFF else 0
+    }
+
+    suspend fun setAnimationMode(mode: Int) {
+        requireOk(send(Cmd.SET_ANIMATION_MODE, byteArrayOf(mode.toByte())))
+    }
+
+    suspend fun getButtonPressConfig(button: Int): Int {
+        val r = requireOk(send(Cmd.GET_BUTTON_PRESS_CONFIG, byteArrayOf(button.toByte())))
+        return if (r.data.isNotEmpty()) r.data[0].toInt() and 0xFF else 0
+    }
+
+    suspend fun setButtonPressConfig(button: Int, function: Int) {
+        requireOk(send(Cmd.SET_BUTTON_PRESS_CONFIG, byteArrayOf(button.toByte(), function.toByte())))
+    }
+
+    suspend fun getLongButtonPressConfig(button: Int): Int {
+        val r = requireOk(send(Cmd.GET_LONG_BUTTON_PRESS_CONFIG, byteArrayOf(button.toByte())))
+        return if (r.data.isNotEmpty()) r.data[0].toInt() and 0xFF else 0
+    }
+
+    suspend fun setLongButtonPressConfig(button: Int, function: Int) {
+        requireOk(send(Cmd.SET_LONG_BUTTON_PRESS_CONFIG, byteArrayOf(button.toByte(), function.toByte())))
+    }
+
+    suspend fun setBlePairingKey(key: String) {
+        require(key.length == 6) { "BLE pairing key must have 6 characters" }
+        requireOk(send(Cmd.SET_BLE_PAIRING_KEY, key.toByteArray(Charsets.US_ASCII)))
+    }
+
+    suspend fun getBlePairingKey(): String {
+        val r = requireOk(send(Cmd.GET_BLE_PAIRING_KEY))
+        return String(r.data, Charsets.US_ASCII).trim('\u0000')
+    }
+
+    suspend fun deleteAllBleBonds() {
+        requireOk(send(Cmd.DELETE_ALL_BLE_BONDS))
+    }
+
+    suspend fun getBlePairingEnable(): Boolean {
+        val r = requireOk(send(Cmd.GET_BLE_PAIRING_ENABLE))
+        return r.data.isNotEmpty() && r.data[0].toInt() != 0
+    }
+
+    suspend fun setBlePairingEnable(enabled: Boolean) {
+        requireOk(send(Cmd.SET_BLE_PAIRING_ENABLE, byteArrayOf(if (enabled) 1 else 0)))
+    }
+
+    suspend fun getHfConfig(): HfConfig {
+        val r = requireOk(send(Cmd.HF14A_GET_CONFIG))
+        val d = r.data
+        if (d.size < 4) throw ChameleonException("Invalid HF config payload")
+        return HfConfig(d[0].toInt() and 0xFF, d[1].toInt() and 0xFF, d[2].toInt() and 0xFF, d[3].toInt() and 0xFF)
+    }
+
+    suspend fun setHfConfig(config: HfConfig) {
+        requireOk(
+            send(
+                Cmd.HF14A_SET_CONFIG,
+                byteArrayOf(config.bcc.toByte(), config.cl2.toByte(), config.cl3.toByte(), config.rats.toByte())
+            )
+        )
+    }
+
+    // -------------------------------------------------------------- Mfkey32 live detection
+    suspend fun mf1SetDetectionEnable(enabled: Boolean) {
+        requireOk(send(Cmd.MF1_SET_DETECTION_ENABLE, byteArrayOf(if (enabled) 1 else 0)))
+    }
+
+    suspend fun mf1GetDetectionCount(): Int {
+        val r = requireOk(send(Cmd.MF1_GET_DETECTION_COUNT))
+        if (r.data.size < 4) throw ChameleonException("Invalid detection count payload")
+        return r.data.toIntBE()
+    }
+
+    suspend fun mf1GetDetectionLog(index: Int): List<DetectionLogEntry> {
+        val r = requireOk(send(Cmd.MF1_GET_DETECTION_LOG, u32BE(index)))
+        val d = r.data
+        val out = ArrayList<DetectionLogEntry>()
+        var pos = 0
+        while (pos + 24 <= d.size) {
+            val block = d[pos].toInt() and 0xFF
+            val bitfield = d[pos + 1].toInt() and 0xFF
+            val uid = d.copyOfRange(pos + 2, pos + 6)
+            val nt = d.copyOfRange(pos + 6, pos + 10)
+            val nr = d.copyOfRange(pos + 10, pos + 14)
+            val ar = d.copyOfRange(pos + 14, pos + 18)
+            out.add(
+                DetectionLogEntry(
+                    block,
+                    bitfield and 0x01,
+                    (bitfield and 0x02) != 0,
+                    uid,
+                    nt,
+                    nr,
+                    ar
+                )
+            )
+            pos += 18
+        }
+        return out
+    }
+
+    // -------------------------------------------------------------- Mifare attacks (acquire)
+    suspend fun mf1NestedAcquire(
+        blockKnown: Int,
+        typeKnown: Int,
+        keyKnown: ByteArray,
+        blockTarget: Int,
+        typeTarget: Int
+    ): List<NestedEntry> {
+        val payload = byteArrayOf(typeKnown.toByte(), blockKnown.toByte()) + keyKnown +
+            byteArrayOf(typeTarget.toByte(), blockTarget.toByte())
+        val r = requireOk(send(Cmd.MF1_NESTED_ACQUIRE, payload))
+        val out = ArrayList<NestedEntry>()
+        var pos = 0
+        while (pos + 9 <= r.data.size) {
+            val nt = r.data.copyOfRange(pos, pos + 4)
+            val ntEnc = r.data.copyOfRange(pos + 4, pos + 8)
+            val par = r.data[pos + 8].toInt() and 0xFF
+            out.add(NestedEntry(nt, ntEnc, par))
+            pos += 9
+        }
+        return out
+    }
+
+    suspend fun mf1DarksideAcquire(
+        blockTarget: Int,
+        typeTarget: Int,
+        firstRecover: Int,
+        syncMax: Int
+    ): DarksideResult {
+        val payload = byteArrayOf(typeTarget.toByte(), blockTarget.toByte(), firstRecover.toByte(), syncMax.toByte())
+        val r = requireOk(send(Cmd.MF1_DARKSIDE_ACQUIRE, payload, timeoutMs = syncMax * 10L + 2000))
+        if (r.data.isEmpty() || r.data[0].toInt() != 0) {
+            return DarksideResult(r.data.firstOrNull()?.toInt() ?: -1, null)
+        }
+        // B I I Q Q I I => 1 + 4 + 4 + 8 + 8 + 4 + 4 = 33
+        if (r.data.size < 33) throw ChameleonException("Invalid darkside payload")
+        val uid = r.data.copyOfRange(1, 5)
+        val nt1 = r.data.copyOfRange(5, 9)
+        val par = r.data.copyOfRange(9, 17).toLongBE()
+        val ks1 = r.data.copyOfRange(17, 25).toLongBE()
+        val nr = r.data.copyOfRange(25, 29).toIntBE()
+        val ar = r.data.copyOfRange(29, 33).toIntBE()
+        return DarksideResult(0, DarksideData(uid, nt1, par, ks1, nr, ar))
+    }
+
+    suspend fun mf1StaticNestedAcquire(
+        blockKnown: Int,
+        typeKnown: Int,
+        keyKnown: ByteArray,
+        blockTarget: Int,
+        typeTarget: Int
+    ): StaticNestedResult {
+        val payload = byteArrayOf(typeKnown.toByte(), blockKnown.toByte()) + keyKnown +
+            byteArrayOf(typeTarget.toByte(), blockTarget.toByte())
+        val r = requireOk(send(Cmd.MF1_STATIC_NESTED_ACQUIRE, payload))
+        if (r.data.size < 4) throw ChameleonException("Invalid static nested payload")
+        val uid = r.data.copyOfRange(0, 4)
+        val nts = ArrayList<Pair<ByteArray, ByteArray>>()
+        var pos = 4
+        while (pos + 8 <= r.data.size) {
+            nts.add(r.data.copyOfRange(pos, pos + 4) to r.data.copyOfRange(pos + 4, pos + 8))
+            pos += 8
+        }
+        return StaticNestedResult(uid, nts)
+    }
+
+    suspend fun mf1HardnestedAcquire(
+        slow: Boolean,
+        blockKnown: Int,
+        typeKnown: Int,
+        keyKnown: ByteArray,
+        blockTarget: Int,
+        typeTarget: Int
+    ): ByteArray {
+        val payload = byteArrayOf(if (slow) 1 else 0, typeKnown.toByte(), blockKnown.toByte()) + keyKnown +
+            byteArrayOf(typeTarget.toByte(), blockTarget.toByte())
+        val r = requireOk(send(Cmd.MF1_HARDNESTED_ACQUIRE, payload, timeoutMs = 32000))
+        return r.data
+    }
+
+    suspend fun mf1EncNestedAcquire(backdoorKey: ByteArray, sectorCount: Int, startingSector: Int): ByteArray {
+        val payload = backdoorKey + byteArrayOf(sectorCount.toByte(), startingSector.toByte())
+        val r = requireOk(send(Cmd.MF1_ENC_NESTED_ACQUIRE, payload, timeoutMs = 32000))
+        return r.data
+    }
+
+    // -------------------------------------------------------------- Ultralight C
+    suspend fun mf0UlcAuth(key: ByteArray): Boolean {
+        require(key.size == 16)
+        val r = send(Cmd.MF0_ULC_AUTH, key)
+        return r.isOk
+    }
+
+    suspend fun mf0UlcRead(key: ByteArray, page: Int, count: Int): ByteArray {
+        require(key.size == 16)
+        val r = requireOk(send(Cmd.MF0_ULC_READ, key + byteArrayOf(page.toByte(), count.toByte())))
+        return r.data
+    }
+
+    suspend fun mf0UlcWrite(key: ByteArray, page: Int, pageData: ByteArray) {
+        require(key.size == 16 && pageData.size == 4)
+        requireOk(send(Cmd.MF0_ULC_WRITE, key + byteArrayOf(page.toByte()) + pageData))
+    }
+
+    suspend fun mf0UlcSetKey(oldKey: ByteArray, newKey: ByteArray) {
+        require(oldKey.size == 16 && newKey.size == 16)
+        requireOk(send(Cmd.MF0_ULC_SET_KEY, oldKey + newKey))
+    }
 
     suspend fun enterDfuMode() = sendNoReply(Cmd.ENTER_BOOTLOADER)
 }

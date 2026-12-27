@@ -46,6 +46,33 @@ object Cmd {
     const val HF14A_RAW = 2010
     const val HF14A_SCAN_KEEP = 2016
     const val HF14A_SNIFF = 2020
+    // Round 5: additional commands from official firmware
+    const val MF1_STATIC_NESTED_ACQUIRE = 2003
+    const val MF1_DARKSIDE_ACQUIRE = 2004
+    const val MF1_NESTED_ACQUIRE = 2006
+    const val MF1_HARDNESTED_ACQUIRE = 2013
+    const val MF1_ENC_NESTED_ACQUIRE = 2014
+    const val MF0_ULC_AUTH = 2018
+    const val MF0_ULC_READ = 2019
+    const val MF0_ULC_WRITE = 2021
+    const val MF0_ULC_SET_KEY = 2022
+    const val HF14A_GET_CONFIG = 2200
+    const val HF14A_SET_CONFIG = 2201
+    const val SET_ANIMATION_MODE = 1015
+    const val GET_ANIMATION_MODE = 1016
+    const val WIPE_FDS = 1020
+    const val GET_BUTTON_PRESS_CONFIG = 1026
+    const val SET_BUTTON_PRESS_CONFIG = 1027
+    const val GET_LONG_BUTTON_PRESS_CONFIG = 1028
+    const val SET_LONG_BUTTON_PRESS_CONFIG = 1029
+    const val SET_BLE_PAIRING_KEY = 1030
+    const val GET_BLE_PAIRING_KEY = 1031
+    const val DELETE_ALL_BLE_BONDS = 1032
+    const val GET_BLE_PAIRING_ENABLE = 1036
+    const val SET_BLE_PAIRING_ENABLE = 1037
+    const val MF1_SET_DETECTION_ENABLE = 4004
+    const val MF1_GET_DETECTION_COUNT = 4005
+    const val MF1_GET_DETECTION_LOG = 4006
     const val MF1_CHECK_KEYS_OF_SECTORS = 2012
     const val MF1_CHECK_KEYS_ON_BLOCK = 2015
 

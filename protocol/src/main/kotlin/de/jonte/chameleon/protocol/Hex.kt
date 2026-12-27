@@ -51,6 +51,20 @@ fun ByteArray.toHex(spaced: Boolean = false): String = Hex.encode(this, spaced)
 
 fun String.hexToBytes(): ByteArray = Hex.decode(this)
 
+fun ByteArray.toLongBE(offset: Int = 0): Long {
+    var r = 0L
+    for (i in 0 until 8) {
+        r = (r shl 8) or (this[offset + i].toLong() and 0xFF)
+    }
+    return r
+}
+
+fun ByteArray.toUIntBE(offset: Int = 0): UInt {
+    var r = 0u
+    for (i in 0 until 4) r = (r shl 8) or (this[offset + i].toUInt() and 0xFFu)
+    return r
+}
+
 fun ByteArray.toIntBE(offset: Int = 0): Int {
     var r = 0
     for (i in 0 until 4) {
