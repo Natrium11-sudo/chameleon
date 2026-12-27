@@ -199,4 +199,147 @@ fun NoticeCard(
 ) {
     val bg = if (isError) Color(0xFF3A1A1A) else Color(0xFF1A2A27)
     val fg = if (isError) Color(0xFFFFB4B4) else Color(0xFFB8F5E2)
-    Surface(shape = RoundedCornerShape(18.d
+    Surface(shape = RoundedCornerShape(18.dp), color = bg, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(message, color = fg, fontSize = 14.sp)
+            if (actionText != null && onAction != null) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    actionText,
+                    color = if (isError) Danger else Accent,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    modifier = Modifier.clickable { onAction() }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun LabeledValue(label: String, value: String, mono: Boolean = false) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, color = TextSecondary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(
+            value,
+            color = TextPrimary,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            modifier = Modifier.weight(1.4f)
+        )
+    }
+}
+
+@Composable
+fun ChipButton(text: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = if (selected) Accent else Surface2,
+        onClick = onClick
+    ) {
+        Text(
+            text,
+            color = if (selected) Color(0xFF00201A) else TextPrimary,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+        )
+    }
+}
+
+@Composable
+fun <T> SelectorRow(
+    label: String,
+    selected: T,
+    options: List<T>,
+    optionLabel: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Row(modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = TextSecondary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Box {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Surface2,
+                onClick = { expanded = true }
+            ) {
+                Text(
+                    optionLabel(selected),
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+                )
+            }
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                containerColor = Surface2
+            ) {
+                options.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(optionLabel(option), color = TextPrimary, fontSize = 14.sp) },
+                        onClick = {
+                            expanded = false
+                            onSelect(option)
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SectionLabel(text: String) {
+    Text(
+        text.uppercase(),
+        color = TextSecondary,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 1.2.sp,
+        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp, start = 4.dp)
+    )
+}
+
+@Composable
+fun tagTypeLabel(type: TagType): String = when (type) {
+    TagType.UNKNOWN -> stringResource(R.string.tag_unknown)
+    TagType.EM410X -> "EM410X"
+    TagType.EM410X_16 -> "EM410X (16)"
+    TagType.EM410X_32 -> "EM410X (32)"
+    TagType.EM410X_64 -> "EM410X (64)"
+    TagType.EM410X_ELECTRA -> stringResource(R.string.tag_em410x_electra)
+    TagType.PAC -> "PAC/Stanley"
+    TagType.VIKING -> "Viking"
+    TagType.JABLOTRON -> "Jablotron"
+    TagType.HID_PROX -> "HID Prox"
+    TagType.IO_PROX -> "ioProx"
+    TagType.IDTECK -> "IDTECK"
+    TagType.MIFARE_MINI -> stringResource(R.string.tag_mifare_mini)
+    TagType.MIFARE_1K -> stringResource(R.string.tag_mifare_1k)
+    TagType.MIFARE_2K -> stringResource(R.string.tag_mifare_2k)
+    TagType.MIFARE_4K -> stringResource(R.string.tag_mifare_4k)
+    TagType.NTAG_210 -> "NTAG210"
+    TagType.NTAG_212 -> "NTAG212"
+    TagType.NTAG_213 -> "NTAG213"
+    TagType.NTAG_215 -> "NTAG215"
+    TagType.NTAG_216 -> "NTAG216"
+    TagType.ULTRALIGHT -> stringResource(R.string.tag_ultralight)
+    TagType.ULTRALIGHT_C -> stringResource(R.string.tag_ultralight_c)
+    TagType.ULTRALIGHT_EV1_20 -> stringResource(R.string.tag_ultralight_ev1_20)
+    TagType.ULTRALIGHT_EV1_41 -> stringResource(R.string.tag_ultralight_ev1_41)
+    TagType.HF14A4 -> stringResource(R.string.tag_hf14a4)
+}
+
+@Composable
+fun verdictColor(ok: Boolean): Color = if (ok) Accent else Danger
