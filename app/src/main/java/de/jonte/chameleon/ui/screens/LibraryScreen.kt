@@ -1,0 +1,526 @@
+package de.jonte.chameleon.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.jonte.chameleon.R
+import de.jonte.chameleon.protocol.SavedCard
+import de.jonte.chameleon.ui.Accent
+import de.jonte.chameleon.ui.AppCard
+import de.jonte.chameleon.ui.ChipButton
+import de.jonte.chameleon.ui.Danger
+import de.jonte.chameleon.ui.LabeledValue
+import de.jonte.chameleon.ui.NoticeCard
+import de.jonte.chameleon.ui.PrimaryButton
+import de.jonte.chameleon.ui.ProgressCard
+import de.jonte.chameleon.ui.ScreenTitle
+import de.jonte.chameleon.ui.SecondaryButton
+import de.jonte.chameleon.ui.SectionLabel
+import de.jonte.chameleon.ui.TextPrimary
+import de.jonte.chameleon.ui.TextSecondary
+import de.jonte.chameleon.ui.tagTypeLabel
+import de.jonte.chameleon.viewmodel.LibraryOpState
+import de.jonte.chameleon.viewmodel.LibraryViewModel
+import de.jonte.chameleon.viewmodel.WriteTarget
+import java.text.DateFormat
+import java.util.Date
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun LibraryScreen(
+    viewModel: LibraryViewModel,
+    onOpenCard: (String) -> Unit,
+    onOpenDictionaries: () -> Unit
+) {
+    val cards by viewModel.filtered.collectAsStateWithLifecycle()
+    val allTags by viewModel.allTags.collectAsStateWithLifecycle()
+    val query by viewModel.query.collectAsStateWithLifecycle()
+    val tagFilter by viewModel.tagFilter.collectAsStateWithLifecycle()
+    val op by viewModel.op.collectAsStateWithLifecycle()
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 110.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item { ScreenTitle(stringResource(R.string.library_title), stringResource(R.string.library_subtitle)) }
+
+        item {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { viewModel.query.value = it },
+                placeholder = { Text(stringResource(R.string.library_search_hint)) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = TextSecondary) },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                colors = libraryFieldColors(),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        if (allTags.isNotEmpty()) {
+            item {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChipButton(stringResource(R.string.library_all_tags), tagFilter == null) { viewModel.tagFilter.value = null }
+                    allTags.forEach { tag ->
+                        ChipButton(tag, tagFilter == tag) {
+                            viewModel.tagFilter.value = if (tagFilter == tag) null else tag
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            when (val o = op) {
+                is LibraryOpState.Running -> ProgressCard(
+                    title = stringResource(
+                        if (o.target == WriteTarget.SLOT) R.string.library_writing_slot else R.string.library_writing_card,
+                        o.cardName
+                    ),
+                    progress = o.progress,
+                    onStop = { viewModel.stopOp() }
+                )
+                is LibraryOpState.Done -> NoticeCard(
+                    message = if (o.target == WriteTarget.SLOT) {
+                        stringResource(R.string.library_written_slot, o.cardName)
+                    } else {
+                        stringResource(R.string.library_written_card, o.cardName, o.written, o.failed)
+                    },
+                    actionText = stringResource(R.string.action_ok),
+                    onAction = { viewModel.dismissOp() }
+                )
+                is LibraryOpState.Failed -> NoticeCard(
+                    message = o.message,
+                    isError = true,
+                    actionText = stringResource(R.string.action_ok),
+                    onAction = { viewModel.dismissOp() }
+                )
+                is LibraryOpState.Cancelled -> NoticeCard(
+                    message = stringResource(R.string.operation_cancelled),
+                    actionText = stringResource(R.string.action_ok),
+                    onAction = { viewModel.dismissOp() }
+                )
+                LibraryOpState.Idle -> {}
+            }
+        }
+
+        if (cards.isEmpty()) {
+            item {
+                AppCard {
+                    Text(
+                        if (query.isBlank() && tagFilter == null) stringResource(R.string.library_empty) else stringResource(R.string.library_no_results),
+                        color = TextSecondary,
+                        fontSize = 15.sp
+                    )
+                }
+            }
+        }
+
+        items(cards, key = { it.id }) { card ->
+            CardListRow(card) { onOpenCard(card.id) }
+        }
+
+        item {
+            SecondaryButton(
+                text = stringResource(R.string.library_dictionaries),
+                onClick = onOpenDictionaries
+            )
+        }
+    }
+}
+
+@Composable
+private fun libraryFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = Accent,
+    unfocusedBorderColor = de.jonte.chameleon.ui.OutlineColor,
+    cursorColor = Accent,
+    focusedTextColor = TextPrimary,
+    unfocusedTextColor = TextPrimary
+)
+
+@Composable
+private fun CardListRow(card: SavedCard, onClick: () -> Unit) {
+    AppCard(onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    card.name.ifBlank { stringResource(R.string.library_no_name) },
+                    color = TextPrimary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 17.sp
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    tagTypeLabel(card.tagType),
+                    color = Accent,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    card.uidHex.chunked(2).joinToString(" "),
+                    color = TextSecondary,
+                    fontSize = 12.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+            if (card.tags.isNotEmpty()) {
+                Column(horizontalAlignment = Alignment.End) {
+                    card.tags.take(2).forEach { tag ->
+                        Surface(shape = RoundedCornerShape(50), color = de.jonte.chameleon.ui.Surface2) {
+                            Text(
+                                tag,
+                                color = TextSecondary,
+                                fontSize = 11.sp,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                        Spacer(Modifier.height(4.dp))
+                    }
+                    if (card.tags.size > 2) {
+                        Text("+${card.tags.size - 2}", color = TextSecondary, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun CardDetailScreen(
+    viewModel: LibraryViewModel,
+    cardId: String,
+    connected: Boolean,
+    onBack: () -> Unit
+) {
+    val cards by viewModel.cards.collectAsStateWithLifecycle()
+    val op by viewModel.op.collectAsStateWithLifecycle()
+    val card = cards.firstOrNull { it.id == cardId }
+    var showDelete by remember { mutableStateOf(false) }
+    var showSlotPicker by remember { mutableStateOf(false) }
+    var newTag by remember { mutableStateOf("") }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 48.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = TextPrimary)
+                }
+                Text(
+                    stringResource(R.string.library_detail_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+            }
+        }
+
+        if (card == null) {
+            item { NoticeCard(stringResource(R.string.library_not_found)) }
+            return@LazyColumn
+        }
+
+        item {
+            AppCard(highlighted = true) {
+                Text(
+                    card.name.ifBlank { stringResource(R.string.library_no_name) },
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 22.sp
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(tagTypeLabel(card.tagType), color = Accent, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                Spacer(Modifier.height(10.dp))
+                LabeledValue(stringResource(R.string.detail_uid), card.uidHex.chunked(2).joinToString(" "), mono = true)
+                if (card.isHf) {
+                    LabeledValue(stringResource(R.string.detail_sak), "%02X".format(card.sak), mono = true)
+                    if (card.atqaHex.isNotEmpty()) LabeledValue(stringResource(R.string.detail_atqa), card.atqaHex.chunked(2).joinToString(" "), mono = true)
+                    if (card.atsHex.isNotEmpty()) LabeledValue(stringResource(R.string.detail_ats), card.atsHex.chunked(2).joinToString(" "), mono = true)
+                }
+                if (card.createdAt > 0) {
+                    LabeledValue(
+                        stringResource(R.string.detail_created),
+                        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(card.createdAt))
+                    )
+                }
+            }
+        }
+
+        item {
+            when (val o = op) {
+                is LibraryOpState.Running -> ProgressCard(
+                    title = stringResource(
+                        if (o.target == WriteTarget.SLOT) R.string.library_writing_slot else R.string.library_writing_card,
+                        o.cardName
+                    ),
+                    progress = o.progress,
+                    onStop = { viewModel.stopOp() }
+                )
+                is LibraryOpState.Done -> NoticeCard(
+                    message = if (o.target == WriteTarget.SLOT) {
+                        stringResource(R.string.library_written_slot, o.cardName)
+                    } else {
+                        stringResource(R.string.library_written_card, o.cardName, o.written, o.failed)
+                    },
+                    actionText = stringResource(R.string.action_ok),
+                    onAction = { viewModel.dismissOp() }
+                )
+                is LibraryOpState.Failed -> NoticeCard(
+                    message = o.message,
+                    isError = true,
+                    actionText = stringResource(R.string.action_ok),
+                    onAction = { viewModel.dismissOp() }
+                )
+                is LibraryOpState.Cancelled -> NoticeCard(
+                    message = stringResource(R.string.operation_cancelled),
+                    actionText = stringResource(R.string.action_ok),
+                    onAction = { viewModel.dismissOp() }
+                )
+                LibraryOpState.Idle -> {}
+            }
+        }
+
+        item {
+            AppCard {
+                Text(stringResource(R.string.detail_actions_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Spacer(Modifier.height(12.dp))
+                PrimaryButton(
+                    text = stringResource(R.string.detail_write_slot),
+                    onClick = { showSlotPicker = true },
+                    enabled = connected && op !is LibraryOpState.Running
+                )
+                Spacer(Modifier.height(8.dp))
+                SecondaryButton(
+                    text = stringResource(R.string.detail_write_card),
+                    onClick = { viewModel.writeToCard(card) },
+                    enabled = connected && op !is LibraryOpState.Running && card.isHf &&
+                        (card.tagType.isMifareClassic || card.tagType.isUltralight)
+                )
+                Spacer(Modifier.height(8.dp))
+                SecondaryButton(
+                    text = stringResource(R.string.action_delete),
+                    onClick = { showDelete = true },
+                    tint = Danger,
+                    icon = Icons.Default.Delete
+                )
+                if (!connected) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.not_connected_hint), color = TextSecondary, fontSize = 13.sp)
+                }
+            }
+        }
+
+        item {
+            AppCard {
+                Text(stringResource(R.string.detail_tags_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Spacer(Modifier.height(10.dp))
+                if (card.tags.isNotEmpty()) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        card.tags.forEach { tag ->
+                            ChipButton(tag, selected = false) { viewModel.toggleTag(card.id, tag) }
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(stringResource(R.string.detail_tags_hint), color = TextSecondary, fontSize = 12.sp)
+                    Spacer(Modifier.height(10.dp))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = newTag,
+                        onValueChange = { newTag = it },
+                        placeholder = { Text(stringResource(R.string.detail_tag_new)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        colors = libraryFieldColors(),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.size(10.dp))
+                    TextButton(onClick = {
+                        val t = newTag.trim()
+                        if (t.isNotEmpty()) {
+                            viewModel.setTags(card.id, card.tags + t)
+                            newTag = ""
+                        }
+                    }) {
+                        Text(stringResource(R.string.action_add), color = Accent, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+
+        item {
+            AppCard {
+                Text(
+                    stringResource(R.string.detail_keys_title, card.keys.size),
+                    color = TextPrimary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 17.sp
+                )
+                Spacer(Modifier.height(10.dp))
+                if (card.keys.isEmpty()) {
+                    Text(stringResource(R.string.detail_keys_empty), color = TextSecondary, fontSize = 14.sp)
+                } else {
+                    card.keys.forEach { k ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                            Text(
+                                stringResource(R.string.detail_key_row, k.sector, k.keyType.toString()),
+                                color = TextSecondary,
+                                fontSize = 13.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(k.keyHex, color = TextPrimary, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            AppCard {
+                val filled = card.blocks.count { it.isNotEmpty() }
+                Text(
+                    stringResource(R.string.detail_dump_title, filled, card.blocks.size),
+                    color = TextPrimary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 17.sp
+                )
+                Spacer(Modifier.height(10.dp))
+                if (filled == 0) {
+                    Text(stringResource(R.string.detail_dump_empty), color = TextSecondary, fontSize = 14.sp)
+                } else {
+                    Column(Modifier.fillMaxWidth().height(420.dp).verticalScroll(rememberScrollState())) {
+                        card.blocks.forEachIndexed { index, block ->
+                            if (block.isNotEmpty()) {
+                                Row(Modifier.padding(vertical = 2.dp)) {
+                                    Text(
+                                        "%02X".format(index),
+                                        color = TextSecondary,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 12.sp,
+                                        modifier = Modifier.size(width = 34.dp, height = 18.dp)
+                                    )
+                                    Text(
+                                        block.chunked(2).joinToString(" "),
+                                        color = TextPrimary,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 12.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showDelete && card != null) {
+        AlertDialog(
+            onDismissRequest = { showDelete = false },
+            containerColor = de.jonte.chameleon.ui.Surface2,
+            title = { Text(stringResource(R.string.detail_delete_title), color = TextPrimary) },
+            text = { Text(stringResource(R.string.detail_delete_text, card.name), color = TextSecondary) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDelete = false
+                    viewModel.delete(card.id)
+                    onBack()
+                }) { Text(stringResource(R.string.action_delete), color = Danger, fontWeight = FontWeight.SemiBold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDelete = false }) { Text(stringResource(R.string.action_cancel), color = TextSecondary) }
+            }
+        )
+    }
+
+    if (showSlotPicker && card != null) {
+        AlertDialog(
+            onDismissRequest = { showSlotPicker = false },
+            containerColor = de.jonte.chameleon.ui.Surface2,
+            title = { Text(stringResource(R.string.detail_pick_slot), color = TextPrimary) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.detail_pick_slot_hint), color = TextSecondary, fontSize = 13.sp)
+                    Spacer(Modifier.height(12.dp))
+                    for (row in 0 until 2) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (col in 0 until 4) {
+                                val slot = row * 4 + col
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = de.jonte.chameleon.ui.Surface3,
+                                    onClick = {
+                                        showSlotPicker = false
+                                        viewModel.writeToSlot(card, slot)
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        stringResource(R.string.slots_number, slot + 1),
+                                        color = TextPrimary,
+                                        fontWeight = FontWeight.SemiBold,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSlotPicker = false }) { Text(stringResource(R.string.action_cancel), color = TextSecondary) }
+            }
+        )
+    }
+}
