@@ -104,7 +104,7 @@ fun HexEditorScreen(viewModel: LibraryViewModel, cardId: String, onBack: () -> U
                     },
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, color = TextPrimary),
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent, unfocusedBorderColor = if (changed) Accent else de.jonte.chameleon.ui.OutlineColor, cursorColor = Accent, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent, unfocusedBorderColor = if (changed) Accent else de.jonte.chameleon.ui.glassOutlineColor(), cursorColor = Accent, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (changed) {

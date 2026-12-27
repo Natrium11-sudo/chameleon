@@ -185,7 +185,7 @@ fun LibraryScreen(
 @Composable
 private fun libraryFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = Accent,
-    unfocusedBorderColor = de.jonte.chameleon.ui.OutlineColor,
+    unfocusedBorderColor = de.jonte.chameleon.ui.glassOutlineColor(),
     cursorColor = Accent,
     focusedTextColor = TextPrimary,
     unfocusedTextColor = TextPrimary
@@ -485,7 +485,7 @@ fun CardDetailScreen(
     if (showDelete && card != null) {
         AlertDialog(
             onDismissRequest = { showDelete = false },
-            containerColor = de.jonte.chameleon.ui.Surface2,
+            containerColor = if (de.jonte.chameleon.ui.LocalAppThemeMode.current == de.jonte.chameleon.data.AppThemeMode.LIQUID_GLASS) de.jonte.chameleon.ui.Surface1.copy(alpha = 0.55f) else de.jonte.chameleon.ui.Surface2,
             title = { Text(stringResource(R.string.detail_delete_title), color = TextPrimary) },
             text = { Text(stringResource(R.string.detail_delete_text, card.name), color = TextSecondary) },
             confirmButton = {
@@ -504,7 +504,7 @@ fun CardDetailScreen(
     if (showSlotPicker && card != null) {
         AlertDialog(
             onDismissRequest = { showSlotPicker = false },
-            containerColor = de.jonte.chameleon.ui.Surface2,
+            containerColor = if (de.jonte.chameleon.ui.LocalAppThemeMode.current == de.jonte.chameleon.data.AppThemeMode.LIQUID_GLASS) de.jonte.chameleon.ui.Surface1.copy(alpha = 0.55f) else de.jonte.chameleon.ui.Surface2,
             title = { Text(stringResource(R.string.detail_pick_slot), color = TextPrimary) },
             text = {
                 Column {

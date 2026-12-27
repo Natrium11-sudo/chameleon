@@ -264,7 +264,7 @@ fun SaveCardSection(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Accent,
-                    unfocusedBorderColor = de.jonte.chameleon.ui.OutlineColor,
+                    unfocusedBorderColor = de.jonte.chameleon.ui.glassOutlineColor(),
                     cursorColor = Accent,
                     focusedTextColor = TextPrimary,
                     unfocusedTextColor = TextPrimary
@@ -402,7 +402,7 @@ fun KeysPreview(card: SavedCard) {
 fun SlotPickerDialog(onDismiss: () -> Unit, onPick: (Int) -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = de.jonte.chameleon.ui.Surface2,
+        containerColor = if (de.jonte.chameleon.ui.LocalAppThemeMode.current == de.jonte.chameleon.data.AppThemeMode.LIQUID_GLASS) de.jonte.chameleon.ui.Surface1.copy(alpha = 0.55f) else de.jonte.chameleon.ui.Surface2,
         title = { Text(stringResource(R.string.detail_pick_slot), color = TextPrimary) },
         text = {
             Column {
