@@ -69,7 +69,11 @@ fun MoreScreen(
     onOpenDeviceSettings: () -> Unit,
     onOpenUtils: () -> Unit,
     onOpenDumpKeys: () -> Unit,
-    onOpenBatchRead: () -> Unit
+    onOpenBatchRead: () -> Unit,
+    onOpenDictionaryDownload: () -> Unit,
+    onOpenUltralightC: () -> Unit,
+    onOpenSniff: () -> Unit,
+    onOpenKeyCrack: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -118,6 +122,10 @@ fun MoreScreen(
         item { AppCard(onClick = onOpenUtils) { Text("Werkzeuge", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("BCC, Prüfsummen, Daten", color = TextSecondary, fontSize = 13.sp) } }
         item { AppCard(onClick = onOpenDumpKeys) { Text("Dump zu Schlüsseln", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Schlüssel aus Dump ziehen", color = TextSecondary, fontSize = 13.sp) } }
         item { AppCard(onClick = onOpenBatchRead) { Text(stringResource(R.string.batch_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(stringResource(R.string.batch_hint), color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenDictionaryDownload) { Text("Wörterbuch-Download", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Dictionaries herunterladen und verwalten", color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenUltralightC) { Text("Ultralight C", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Auth, Lesen, Schreiben, Schlüssel ändern", color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenSniff) { Text("HF/LF-Sniffing", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Mitschnitte aufzeichnen und exportieren", color = TextSecondary, fontSize = 13.sp) } }
+        item { AppCard(onClick = onOpenKeyCrack) { Text("Wörterbuch-Prüfung", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Schlüssel aus Wörterbuch prüfen", color = TextSecondary, fontSize = 13.sp) } }
         item {
             AppCard {
                 Text(stringResource(R.string.more_about), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
@@ -256,7 +264,7 @@ fun DfuScreen(
                         )
                         if (scanning) {
                             Spacer(Modifier.height(8.dp))
-                            Text(stringResource(R.string.dfu_scanning), color = TextSecondary, fontSize = 13.sp)
+                            Text(stringResource(R.string.dfu_scanning), color = Accent, fontSize = 13.sp)
                         }
                         Spacer(Modifier.height(10.dp))
                         if (devices.isEmpty() && !scanning) {

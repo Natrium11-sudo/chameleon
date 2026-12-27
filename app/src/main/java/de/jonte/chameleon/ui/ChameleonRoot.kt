@@ -57,6 +57,10 @@ import de.jonte.chameleon.ui.screens.DeviceSettingsScreen
 import de.jonte.chameleon.ui.screens.UtilScreen
 import de.jonte.chameleon.ui.screens.DumpKeysScreen
 import de.jonte.chameleon.ui.screens.BatchReadScreen
+import de.jonte.chameleon.ui.screens.DictionaryDownloadScreen
+import de.jonte.chameleon.ui.screens.KeyCrackScreen
+import de.jonte.chameleon.ui.screens.SniffScreen
+import de.jonte.chameleon.ui.screens.UltralightCScreen
 import de.jonte.chameleon.ui.screens.LfAnalysisScreen
 import de.jonte.chameleon.ui.screens.HfSniffScreen
 import de.jonte.chameleon.ui.screens.RawHfScreen
@@ -91,6 +95,10 @@ import de.jonte.chameleon.viewmodel.KeyBankViewModel
 import de.jonte.chameleon.viewmodel.TagFormatterViewModel
 import de.jonte.chameleon.viewmodel.DeviceSettingsViewModel
 import de.jonte.chameleon.viewmodel.BatchReadViewModel
+import de.jonte.chameleon.viewmodel.DictionaryDownloadViewModel
+import de.jonte.chameleon.viewmodel.KeyCrackViewModel
+import de.jonte.chameleon.viewmodel.SniffViewModel
+import de.jonte.chameleon.viewmodel.UltralightCViewModel
 import de.jonte.chameleon.viewmodel.AdvancedRecoveryViewModel
 import de.jonte.chameleon.viewmodel.SlotsViewModel
 import kotlinx.coroutines.Dispatchers
@@ -127,6 +135,10 @@ object Routes {
     const val UTILS = "utils"
     const val DUMP_KEYS = "dumpkeys"
     const val BATCH_READ = "batchread"
+    const val DICTIONARY_DOWNLOAD = "dictdownload"
+    const val ULTRALIGHT_C = "ultralightc"
+    const val SNIFF = "sniff"
+    const val KEY_CRACK = "keycrack"
 }
 
 @Composable
@@ -194,6 +206,18 @@ fun ChameleonRoot(container: AppContainer) {
     })
     val advancedRecoveryVm: AdvancedRecoveryViewModel = viewModel(factory = viewModelFactory {
         initializer { AdvancedRecoveryViewModel(container.deviceManager, container.errors) }
+    })
+    val dictionaryDownloadVm: DictionaryDownloadViewModel = viewModel(factory = viewModelFactory {
+        initializer { DictionaryDownloadViewModel(container.context, container.dictionaryStore) }
+    })
+    val ultralightCVm: UltralightCViewModel = viewModel(factory = viewModelFactory {
+        initializer { UltralightCViewModel(container.deviceManager, container.errors) }
+    })
+    val sniffVm: SniffViewModel = viewModel(factory = viewModelFactory {
+        initializer { SniffViewModel(container.context, container.deviceManager, container.errors) }
+    })
+    val keyCrackVm: KeyCrackViewModel = viewModel(factory = viewModelFactory {
+        initializer { KeyCrackViewModel(container.deviceManager, container.dictionaryStore, container.keyBankStore, container.errors) }
     })
 
     val deviceState by deviceVm.state.collectAsStateWithLifecycle()
@@ -296,7 +320,11 @@ fun ChameleonRoot(container: AppContainer) {
                     onOpenDeviceSettings = { navController.navigate(Routes.DEVICE_SETTINGS) },
                     onOpenUtils = { navController.navigate(Routes.UTILS) },
                     onOpenDumpKeys = { navController.navigate(Routes.DUMP_KEYS) },
-                    onOpenBatchRead = { navController.navigate(Routes.BATCH_READ) }
+                    onOpenBatchRead = { navController.navigate(Routes.BATCH_READ) },
+                    onOpenDictionaryDownload = { navController.navigate(Routes.DICTIONARY_DOWNLOAD) },
+                    onOpenUltralightC = { navController.navigate(Routes.ULTRALIGHT_C) },
+                    onOpenSniff = { navController.navigate(Routes.SNIFF) },
+                    onOpenKeyCrack = { navController.navigate(Routes.KEY_CRACK) }
                 )
             }
             composable(Routes.RECOVERY) {
@@ -322,11 +350,9 @@ fun ChameleonRoot(container: AppContainer) {
                 HexEditorScreen(libraryVm, cardId = entry.arguments?.getString("id") ?: "", onBack = { navController.popBackStack() })
             }
             composable(Routes.DUMP_COMPARE) {
-                LaunchedEffect(Unit) { libraryVm.reload() }
                 DumpCompareScreen(libraryVm, onBack = { navController.popBackStack() })
             }
             composable(Routes.IMPORT_EXPORT) {
-                LaunchedEffect(Unit) { libraryVm.reload() }
                 ImportExportScreen(libraryVm, onBack = { navController.popBackStack() })
             }
             composable(Routes.ID_LOG) {
@@ -384,6 +410,18 @@ fun ChameleonRoot(container: AppContainer) {
             composable(Routes.BATCH_READ) {
                 BatchReadScreen(batchReadVm, connected, onBack = { navController.popBackStack() })
             }
+            composable(Routes.DICTIONARY_DOWNLOAD) {
+                DictionaryDownloadScreen(dictionaryDownloadVm, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.ULTRALIGHT_C) {
+                UltralightCScreen(ultralightCVm, connected, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.SNIFF) {
+                SniffScreen(sniffVm, connected, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.KEY_CRACK) {
+                KeyCrackScreen(keyCrackVm, connected, onBack = { navController.popBackStack() })
+            }
         }
     }
 }
@@ -392,7 +430,7 @@ private data class Tab(val route: String, val label: Int, val icon: ImageVector)
 
 private val tabs = listOf(
     Tab(Routes.DEVICE, R.string.tab_device, Icons.Default.Settings),
-    Tab(Routes.SLOTS, R.string.tab_slots, Icons.Default.List),
+    Tab(Routes.SLOTS, R.string.tab_library, Icons.Default.Star),
     Tab(Routes.LIBRARY, R.string.tab_library, Icons.Default.Star),
     Tab(Routes.READ, R.string.tab_read, Icons.Default.Search),
     Tab(Routes.MORE, R.string.tab_more, Icons.Default.MoreVert)
