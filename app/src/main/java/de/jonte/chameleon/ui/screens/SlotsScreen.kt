@@ -213,15 +213,16 @@ private fun MToolsSlotCard(
 ) {
     val hfName = slot.hfName.ifBlank { "Empty" }
     val lfName = slot.lfName.ifBlank { "Empty" }
+    val glass = de.jonte.chameleon.ui.LocalAppThemeMode.current == de.jonte.chameleon.data.AppThemeMode.LIQUID_GLASS
     val selected = slot.active
-    val borderColor = if (selected) Color(0xFFFFC107) else de.jonte.chameleon.ui.OutlineColor.copy(alpha = 0.6f)
+    val borderColor = if (selected) Color(0xFFFFC107) else if (glass) Color.White.copy(alpha = 0.22f) else de.jonte.chameleon.ui.glassOutlineColor().copy(alpha = 0.6f)
     val borderWidth = if (selected) 2.dp else 1.dp
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(Surface1)
-            .border(borderWidth, borderColor, RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(20.dp))
+            .background(if (glass) de.jonte.chameleon.ui.Surface1.copy(alpha = 0.28f) else Surface1)
+            .border(borderWidth, borderColor, RoundedCornerShape(20.dp))
             .clickable(enabled = enabled) { onActivate() }
             .padding(12.dp)
     ) {
