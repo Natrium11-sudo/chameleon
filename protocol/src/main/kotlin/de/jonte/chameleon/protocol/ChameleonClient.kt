@@ -499,6 +499,49 @@ class ChameleonClient(
         return r.data
     }
 
+    // -------------------------------------------------------------- T55xx raw
+
+    suspend fun t55xxWriteBlock(
+        block: Int,
+        word: Int,
+        password: ByteArray? = null,
+        page1: Boolean = false
+    ): Boolean {
+        val payload = byteArrayOf(block.toByte()) + u32BE(word) +
+            byteArrayOf(if (password != null) 1 else 0) +
+            (password ?: ByteArray(4)) + byteArrayOf(if (page1) 1 else 0)
+        val r = send(Cmd.LF_T55XX_WRITE, payload)
+        return r.isOk
+    }
+
+    suspend fun t55xxWriteFeatures(): Int {
+        val r = requireOk(send(Cmd.LF_T55XX_WRITE_FEATURES))
+        return if (r.data.isNotEmpty()) r.data[0].toInt() and 0xFF else 0
+    }
+
+    // -------------------------------------------------------------- LF sniff / ADC
+
+    suspend fun lfSniff(timeoutMs: Int): ByteArray {
+        val ms = timeoutMs.coerceIn(1, 10000)
+        val payload = byteArrayOf(((ms shr 8) and 0xFF).toByte(), (ms and 0xFF).toByte())
+        val r = requireOk(send(Cmd.LF_SNIFF, payload, timeoutMs = (ms / 1000) + 3000L))
+        return r.data
+    }
+
+    suspend fun adcGenericRead(): ByteArray {
+        val r = requireOk(send(Cmd.ADC_GENERIC_READ))
+        return r.data
+    }
+
+    // -------------------------------------------------------------- HF sniff
+
+    suspend fun hf14aSniff(timeoutMs: Int): ByteArray {
+        val ms = timeoutMs.coerceIn(1, 10000)
+        val payload = byteArrayOf(((ms shr 8) and 0xFF).toByte(), (ms and 0xFF).toByte())
+        val r = requireOk(send(Cmd.HF14A_SNIFF, payload, timeoutMs = (ms / 1000) + 3000L))
+        return r.data
+    }
+
     suspend fun setEm410xEmulatorId(uid: ByteArray) = requireOk(send(Cmd.SET_EM410X_ID, uid)).let { }
     suspend fun setHidProxEmulatorId(uid: ByteArray) = requireOk(send(Cmd.SET_HID_PROX_ID, uid)).let { }
     suspend fun setVikingEmulatorId(uid: ByteArray) = requireOk(send(Cmd.SET_VIKING_ID, uid)).let { }
