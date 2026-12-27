@@ -43,7 +43,7 @@ protocol/                               reines Kotlin-JVM-Modul, ohne Android, o
   src/test/kotlin/…                     Protokoll- und Ablauf-Tests mit Fake-Gerät (33 Tests)
 app/                                    Android-App (Compose, Material 3)
   src/main/java/de/jonte/chameleon/
-    MainActivity.kt, AppContainer.kt    Einstieg, Abhängigkeiten, Navigation
+    MainActivity.kt, AppContainer.kt    Einstieg, Abhängigkeiten, navigation
     ErrorText.kt                        Fehler → deutscher Text
     device/                             DevicePlatform-Schnittstelle, USB-CDC, BLE, DeviceManager
     data/Stores.kt                      Bibliothek, Wörterbücher, Slot-Farben
