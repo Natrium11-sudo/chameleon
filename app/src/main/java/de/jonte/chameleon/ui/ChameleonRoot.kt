@@ -33,13 +33,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
+import androide.lifecycle.viewmodel.compose.viewModel
+import androide.lifecycle.viewmodel.initializer
+import androide.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
+import androide.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import de.jonte.chameleon.AppContainer
@@ -98,38 +98,68 @@ import de.jonte.chameleon.viewmodel.TagFormatterViewModel
 import de.jonte.chameleon.viewmodel.DeviceSettingsViewModel
 import de.jonte.chameleon.viewmodel.BatchReadViewModel
 import de.jonte.chameleon.viewmodel.DictionaryDownloadViewModel
-import de.jonte.chameleon.viewmodel.UltralightCViewModel
-import de.jonte.chameleon.viewmodel.SniffViewModel
 import de.jonte.chameleon.viewmodel.KeyCrackViewModel
 import de.jonte.chameleon.viewmodel.DesfireViewModel
 import de.jonte.chameleon.viewmodel.Gen4ViewModel
+import de.jonte.chameleon.viewmodel.SniffViewModel
+import de.jonte.chameleon.viewmodel.UltralightCViewModel
+import de.jonte.chameleon.viewmodel.AdvancedRecoveryViewModel
+import de.jonte.chameleon.viewmodel.SlotsViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
 object Routes {
-    const VALUE = "device"
-    const SLOTS = "slots"
-    const LIBRARY = "library"
-    const CARD_DETAIL = "library/
-{id}"
-    const REAM  = "read"
-    const MORE = "more"
-    const RECOVERY = "recovery"
-    const DFU = "dfu"
-    const DICTIONARIES = "dictionaries"
-    const HEX_EDITOR = "hex/{id}"
-    const DUMP_COMPARE = "compare"
-    const IMPORT_EXPORT = "io"
-    const ID_LOG = "idlog"
-    const BACKUP = "backup"
-    const MAGIC = "magic"
-    const QR = "qr"
-    const ADVANCED_RECOVERY = "advancedrecovery"
-    const T55XX = "t55xx"
-    const LF_ANALYSIS = "lfanalysis"
-    const HF_SNIFF = "hsniff"
-    const RAW_HF = "rawhf"
-    const DEVICE_COMMAND = "devicecommand"
-    const QUICK_READ(Hœ]ZXÚÜ™XY‚ˆÛÛœÝQ×Ñ“Ô“PUTˆHYÙ›Ü›X]\ˆ‚ˆÛÛœÝÑVWÐS’ÈHšÙ^X˜[šÈ‚ˆÛÛœÝU’PÑWÔÑUS‘ÔÈH™]šXÙ\Ù][™ÜÈ‚ˆÛÛœÝT’SÈH][È‚ˆÛÛœÝSTÒÑVTÈH™[\Ù^\È‚ˆÛÛœÝUÒÔ‘PQH˜˜]Ú™XY‚ˆÛÛœÝPÕSÓT–WÑÕÓ“ÐQH™XÝÝÛ›ØY‚ˆÛÛœÝSSQÒÐÈHH[˜[YÚÈ‚ˆÛÛœÝÓ’Q‘ˆHœÛšY™ˆ‚ˆÛÛœÝÑVWÐÔPÒÈHšÙ^XÜ˜XÚÈ‚ˆÛÛœÝTÍ’T‘HH™\Ùš\™H‚ˆÛÛœÝÑSH™Ù[‚ŸB‚˜ÛÛ\ÜØX›B™[ˆÚ[Y[[Û”›ÛÝ
-ÛÛZ[™\Žˆ\ÜÛÛZ[™\‹[YS[ÙNˆKš›ÛK˜Ú[Y[[Û‹™]K\[YS[ÙKÛ•[YS[ÙPÚ[™ÙNˆ
-Kš›ÛK˜Ú[Y[[Û‹™]K\[YS[ÙHOˆ[š]
-JHÂˆ˜[˜]ÛÛ›Û\ˆH™[Y[X™\“˜]ÛÛ›Û\Š
-Bˆ˜[ÛÛ^HØØ[ÛÛ^˜Ý\œ™[ˆ˜[ØÛÜHH™[Y[X™\ÛÜ›Ý][™TØÛÜJ
-Bˆ˜[ÛÛZ[™\ˆHÛÛZ[™\‚ˆÈÈ[šY]Ó[Ù[È‹‹‚
+    const val DEVICE = "device"
+    const val SLOTS = "slots"
+    const val LIBRARY = "library"
+    const val CARD_DETAIL = "library/{id}"
+    const val READ = "read"
+    const val MORE = "more"
+    const val RECOVERY = "recovery"
+    const val DFU = "dfu"
+    const val DICTIONARIES = "dictionaries"
+    const val HEX_EDITOR = "hex/{id}"
+    const val DUMP_COMPARE = "compare"
+    const val IMPORT_EXPORT = "io"
+    const val ID_LOG = "idlog"
+    const val BACKUP = "backup"
+    const val MAGIC = "magic"
+    const val QR = "qr"
+    const val ADVANCED_RECOVERY = "advancedrecovery"
+    const val T55XX = "t55xx"
+    const val LF_ANALYSIS = "lfanalysis"
+    const val HF_SNIFF = "hfsniff"
+    const val RAW_HF = "rawhf"
+    const val DEVICE_COMMAND = "devicecommand"
+    const val QUICK_READ = "quickread"
+    const val TAG_FORMATTER = "tagformatter"
+    const val KEY_BANK = "keybank"
+    const val DEVICE_SETTINGS = "devicesettings"
+    const val UTILS = "utils"
+    const val DUMP_KEYS = "dumpkeys"
+    const val BATCH_READ = "batchread"
+    const val DICTIONARY_DOWNLOAD = "dictdownload"
+    const val ULTRALIGHT_C = "ultralightc"
+    const val SNIFF = "sniff"
+    const val KEY_CRACK = "keycrack"
+    const val DESFIRE = "desfire"
+    const val GEN4 = "gen4"
+}
+
+@Composable
+fun ChameleonRoot(container: AppContainer, themeMode: de.jonte.chameleon.data.AppThemeMode, onThemeModeChange: (de.jonte.chameleon.data.AppThemeMode) -> Unit) {
+    val navController = rememberNavController()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val deviceVm: DeviceViewModel = viewModel(factory = viewModelFactory {
+        initializer { DeviceViewModel(container.deviceManager, container.errors) }
+    })
+    val slotsVm: SlotsViewModel = viewModel(factory = viewModelFactory {
+        initializer {
+            SlotsViewModel(container.deviceManager, container.cardStore, container.slotColorStore, container.errors)
+        }
+    })
+    val libraryVm: LibraryViewModel = viewModel(factory = viewModelFactory {
+        initializer { LibraryViewModel(c
