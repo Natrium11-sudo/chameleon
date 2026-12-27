@@ -1,0 +1,93 @@
+package de.jonte.chameleon.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import de.jonte.chameleon.ErrorText
+import de.jonte.chameleon.device.DeviceManager
+import de.jonte.chameleon.protocol.Hex
+import de.jonte.chameleon.protocol.toHex
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+sealed interface UltralightCState {
+    data object Idle : UltralightCState
+    data class Running(val message: String) : UltralightCState
+    data class Done(val message: String) : UltralightCState
+    data class Failed(val message: String) : UltralightCState
+}
+
+class UltralightCViewModel(
+    private val deviceManager: DeviceManager,
+    private val errors: ErrorText
+) : ViewModel() {
+    private val _state = MutableStateFlow<UltralightCState>(UltralightCState.Idle)
+    val state: StateFlow<UltralightCState> = _state.asStateFlow()
+    private val _result = MutableStateFlow<String?>(null)
+    val result: StateFlow<String?> = _result.asStateFlow()
+
+    fun auth(keyHex: String) {
+        viewModelScope.launch {
+            _state.value = UltralightCState.Running("Authentifiziere…")
+            try {
+                val key = Hex.decode(keyHex.trim())
+                val ok = deviceManager.requireClient().mf0UlcAuth(key)
+                _result.value = if (ok) "Authentifizierung erfolgreich." else "Authentifizierung fehlgeschlagen."
+                _state.value = if (ok) UltralightCState.Done("Fertig") else UltralightCState.Failed("Authentifizierung fehlgeschlagen.")
+            } catch (e: Exception) {
+                deviceManager.handleIfLost(e)
+                _state.value = UltralightCState.Failed(errors.of(e))
+            }
+        }
+    }
+
+    fun read(keyHex: String, page: Int, count: Int) {
+        viewModelScope.launch {
+            _state.value = UltralightCState.Running("Lese…")
+            try {
+                val key = Hex.decode(keyHex.trim())
+                val data = deviceManager.requireClient().mf0UlcRead(key, page, count)
+                _result.value = data.toHex(spaced = true)
+                _state.value = UltralightCState.Done("Gelesen: ${data.size} Bytes.")
+            } catch (e: Exception) {
+                deviceManager.handleIfLost(e)
+                _state.value = UltralightCState.Failed(errors.of(e))
+            }
+        }
+    }
+
+    fun write(keyHex: String, page: Int, dataHex: String) {
+        viewModelScope.launch {
+            _state.value = UltralightCState.Running("Schreibe…")
+            try {
+                val key = Hex.decode(keyHex.trim())
+                val data = Hex.decode(dataHex.trim())
+                deviceManager.requireClient().mf0UlcWrite(key, page, data)
+                _result.value = "Geschrieben."
+                _state.value = UltralightCState.Done("Geschrieben.")
+            } catch (e: Exception) {
+                deviceManager.handleIfLost(e)
+                _state.value = UltralightCState.Failed(errors.of(e))
+            }
+        }
+    }
+
+    fun setKey(oldKeyHex: String, newKeyHex: String) {
+        viewModelScope.launch {
+            _state.value = UltralightCState.Running("Ändere Schlüssel…")
+            try {
+                val oldKey = Hex.decode(oldKeyHex.trim())
+                val newKey = Hex.decode(newKeyHex.trim())
+                deviceManager.requireClient().mf0UlcSetKey(oldKey, newKey)
+                _result.value = "Schlüssel geändert."
+                _state.value = UltralightCState.Done("Schlüssel geändert.")
+            } catch (e: Exception) {
+                deviceManager.handleIfLost(e)
+                _state.value = UltralightCState.Failed(errors.of(e))
+            }
+        }
+    }
+
+    fun reset() { _state.value = UltralightCState.Idle }
+}
