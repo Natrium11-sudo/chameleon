@@ -79,6 +79,7 @@ fun LibraryScreen(
     val allTags by viewModel.allTags.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val tagFilter by viewModel.tagFilter.collectAsStateWithLifecycle()
+    val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
     val op by viewModel.op.collectAsStateWithLifecycle()
 
     LazyColumn(
@@ -111,6 +112,14 @@ fun LibraryScreen(
                         }
                     }
                 }
+            }
+        }
+
+        item {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChipButton("Name", sortMode == "name") { viewModel.sortMode.value = "name" }
+                ChipButton("Datum", sortMode == "date") { viewModel.sortMode.value = "date" }
+                ChipButton("Favoriten", sortMode == "favorite") { viewModel.sortMode.value = "favorite" }
             }
         }
 
@@ -236,7 +245,8 @@ fun CardDetailScreen(
     viewModel: LibraryViewModel,
     cardId: String,
     connected: Boolean,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenHex: (String) -> Unit = {}
 ) {
     val cards by viewModel.cards.collectAsStateWithLifecycle()
     val op by viewModel.op.collectAsStateWithLifecycle()
@@ -279,7 +289,11 @@ fun CardDetailScreen(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(tagTypeLabel(card.tagType), color = Accent, fontWeight = FontWeight.Medium, fontSize = 14.sp)
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
+                SecondaryButton(
+                    text = if (card.favorite) "Favorit entfernen" else "Als Favorit markieren",
+                    onClick = { viewModel.toggleFavorite(card.id) }
+                )
                 LabeledValue(stringResource(R.string.detail_uid), card.uidHex.chunked(2).joinToString(" "), mono = true)
                 if (card.isHf) {
                     LabeledValue(stringResource(R.string.detail_sak), "%02X".format(card.sak), mono = true)
@@ -337,6 +351,11 @@ fun CardDetailScreen(
                     text = stringResource(R.string.detail_write_slot),
                     onClick = { showSlotPicker = true },
                     enabled = connected && op !is LibraryOpState.Running
+                )
+                Spacer(Modifier.height(8.dp))
+                SecondaryButton(
+                    text = "Hex-Editor öffnen",
+                    onClick = { onOpenHex(card.id) }
                 )
                 Spacer(Modifier.height(8.dp))
                 SecondaryButton(
