@@ -14,7 +14,7 @@ android {
         applicationId = "de.jonte.chameleon"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
+        versionCode = 10
         versionName = providers.gradleProperty("appVersion").orElse("1.0.0").get()
     }
 
