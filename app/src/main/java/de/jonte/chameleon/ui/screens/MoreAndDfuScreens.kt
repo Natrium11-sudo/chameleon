@@ -138,8 +138,7 @@ fun MoreScreen(
             Tool(stringResource(R.string.more_recovery), stringResource(R.string.more_recovery_desc), "", onOpenRecovery),
             Tool(stringResource(R.string.more_advanced_recovery), stringResource(R.string.more_advanced_recovery_desc), "", onOpenAdvancedRecovery),
             Tool(stringResource(R.string.more_dictionary_check), stringResource(R.string.more_dictionary_check_desc), "", onOpenKeyCrack),
-            Tool(stringResource(R.string.more_key_management), stringResource(R.string.more_key_management_desc), "", onOpenKeyBank),
-            Tool(stringResource(R.string.more_dictionaries_full), stringResource(R.string.more_dictionaries_full_desc), "", onOpenDictionaries)
+            Tool(stringResource(R.string.more_key_management), stringResource(R.string.more_key_management_desc), "", onOpenKeyBank)
         )),
         Group("cardtools", stringResource(R.string.more_group_card_tools), Icons.Default.Edit, Color(0xFFFFC36B), listOf(
             Tool(stringResource(R.string.magic_title), stringResource(R.string.magic_subtitle), "", onOpenMagic),
@@ -181,37 +180,6 @@ fun MoreScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item { ScreenTitle(stringResource(R.string.more_title), stringResource(R.string.more_subtitle)) }
-
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MoreTile(
-                    title = stringResource(R.string.read_title),
-                    icon = Icons.Default.Search,
-                    color = Accent,
-                    modifier = Modifier.weight(1f),
-                    onClick = onOpenQuickRead
-                )
-                MoreTile(
-                    title = stringResource(R.string.tab_library),
-                    icon = Icons.Default.Star,
-                    color = Color(0xFF5BA8FF),
-                    modifier = Modifier.weight(1f),
-                    onClick = onOpenHex
-                )
-            }
-        }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MoreTile(
-                    title = stringResource(R.string.more_dictionaries_full),
-                    icon = Icons.Default.List,
-                    color = Color(0xFFB18CFF),
-                    modifier = Modifier.weight(1f),
-                    onClick = onOpenDictionaries
-                )
-                Spacer(Modifier.weight(1f))
-            }
-        }
 
         item {
             OutlinedTextField(
@@ -268,12 +236,12 @@ fun MoreScreen(
                                 Text(tool.title, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                                 if (tool.desc.isNotBlank()) {
                                     Spacer(Modifier.height(2.dp))
-                                    Text(tool.desc, color = TextSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(tool.desc, color = TextSecondary, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                             if (tool.state.isNotBlank()) {
                                 Spacer(Modifier.size(8.dp))
-                                Text(tool.state, color = TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(tool.state, color = TextSecondary, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Spacer(Modifier.size(6.dp))
                             }
                             Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(18.dp))
@@ -291,35 +259,6 @@ fun MoreScreen(
                 Spacer(Modifier.height(4.dp))
                 Text(stringResource(R.string.more_about_text), color = TextSecondary, fontSize = 13.sp)
             }
-        }
-    }
-}
-
-@Composable
-private fun MoreTile(
-    title: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    color: Color,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    AppCard(onClick = onClick, modifier = modifier.height(108.dp)) {
-        Column(
-            modifier = Modifier.fillMaxWidth().fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(color.copy(alpha = 0.18f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
-            }
-            Spacer(Modifier.height(10.dp))
-            Text(title, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
 }
