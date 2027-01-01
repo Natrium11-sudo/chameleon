@@ -319,6 +319,10 @@ fun ChameleonRoot(container: AppContainer, themeMode: de.jonte.chameleon.data.Ap
                 MoreScreen(
                             themeMode = themeMode,
                             onThemeModeChange = onThemeModeChange,
+                    slotsViewModel = slotsVm,
+                    connected = connected,
+                    deviceName = (deviceState as? de.jonte.chameleon.device.DeviceState.Connected)?.target?.name,
+                    onOpenSlots = { navController.navigate(Routes.SLOTS) },
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                     onOpenRecovery = { navController.navigate(Routes.RECOVERY) },
                     onOpenDfu = { navController.navigate(Routes.DFU) },

@@ -766,4 +766,7 @@
     <string name="vm_import_failed">Import failed: %1$s</string>
     <string name="common_saved">Saved</string>
     <string name="sniff_screen_title">HF/LF sniffing</string>
+    <string name="more_slot_state">Slot %1$d · %2$s</string>
+    <string name="more_slot_color">Color</string>
+    <string name="device_not_connected">Not connected</string>
 </resources>
