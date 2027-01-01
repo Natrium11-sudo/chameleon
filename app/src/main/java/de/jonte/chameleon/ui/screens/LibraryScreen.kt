@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.jonte.chameleon.R
 import de.jonte.chameleon.protocol.SavedCard
+import de.jonte.chameleon.protocol.TagType
 import de.jonte.chameleon.ui.Accent
 import de.jonte.chameleon.ui.AppCard
 import de.jonte.chameleon.ui.ChipButton
@@ -303,6 +304,7 @@ fun CardDetailScreen(
     var showRename by remember { mutableStateOf(false) }
     var renameText by remember(cardId) { mutableStateOf(card?.name ?: "") }
     var showSlotPicker by remember { mutableStateOf(false) }
+    var showTypePicker by remember { mutableStateOf(false) }
     var newTag by remember { mutableStateOf("") }
 
     LazyColumn(
@@ -426,6 +428,16 @@ fun CardDetailScreen(
                 SecondaryButton(
                     text = stringResource(R.string.detail_export),
                     onClick = onOpenExport
+                )
+                Spacer(Modifier.height(8.dp))
+                SecondaryButton(
+                    text = stringResource(R.string.detail_redetect_type),
+                    onClick = { viewModel.redetectType(card.id) }
+                )
+                Spacer(Modifier.height(8.dp))
+                SecondaryButton(
+                    text = stringResource(R.string.detail_change_type),
+                    onClick = { showTypePicker = true }
                 )
                 Spacer(Modifier.height(8.dp))
                 SecondaryButton(
@@ -612,6 +624,33 @@ fun CardDetailScreen(
             onWrite = { slot ->
                 showSlotPicker = false
                 viewModel.writeToSlot(card, slot)
+            }
+        )
+    }
+
+    if (showTypePicker && card != null) {
+        AlertDialog(
+            onDismissRequest = { showTypePicker = false },
+            containerColor = if (de.jonte.chameleon.ui.LocalAppThemeMode.current == de.jonte.chameleon.data.AppThemeMode.LIQUID_GLASS) de.jonte.chameleon.ui.Surface1.copy(alpha = 0.55f) else de.jonte.chameleon.ui.Surface2,
+            title = { Text(stringResource(R.string.detail_pick_type), color = TextPrimary) },
+            text = {
+                LazyColumn(Modifier.height(360.dp)) {
+                    items(TagType.entries.filter { it != TagType.UNKNOWN }) { type ->
+                        TextButton(
+                            onClick = {
+                                viewModel.setType(card.id, type)
+                                showTypePicker = false
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(tagTypeLabel(type), color = TextPrimary)
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showTypePicker = false }) { Text(stringResource(R.string.action_cancel), color = TextSecondary) }
             }
         )
     }

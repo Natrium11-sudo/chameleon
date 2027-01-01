@@ -94,10 +94,26 @@ object DumpFormats {
             val atqa = Regex("ATQA:\\s*([0-9A-Fa-f ]+)").find(text)?.groupValues?.get(1)?.replace(" ", "") ?: ""
             val sak = Regex("SAK:\\s*([0-9A-Fa-f]{2})").find(text)?.groupValues?.get(1)?.toInt(16) ?: 0
             val blocks = Regex("Block\\s+\\d+:\\s*([0-9A-Fa-f ]+)").findAll(text).map { it.groupValues[1].replace(" ", "") }.toList()
+            val deviceType = Regex("Device type:\\s*(.+)").find(text)?.groupValues?.get(1)?.trim()
+            val classicType = Regex("Mifare Classic type:\\s*(.+)").find(text)?.groupValues?.get(1)?.trim()
+            var tagType = if (classicType != null) TagType.fromAny(classicType) else TagType.UNKNOWN
+            if (tagType == TagType.UNKNOWN) {
+                tagType = CardTypeDetector.detect(
+                    uidHex = uid,
+                    atqaHex = atqa,
+                    sak = sak,
+                    blocks = blocks,
+                    deviceType = deviceType,
+                    classicType = classicType
+                )
+            }
+            if (tagType == TagType.UNKNOWN) {
+                tagType = if (blocks.size > 64) TagType.MIFARE_4K else if (blocks.isNotEmpty() && blocks.first().length <= 8) TagType.ULTRALIGHT else TagType.MIFARE_1K
+            }
             SavedCard(
                 id = java.util.UUID.randomUUID().toString(),
                 name = "NFC import",
-                tagType = if (blocks.size > 64) TagType.MIFARE_4K else TagType.MIFARE_1K,
+                tagType = tagType,
                 uidHex = uid,
                 sak = sak,
                 atqaHex = atqa,

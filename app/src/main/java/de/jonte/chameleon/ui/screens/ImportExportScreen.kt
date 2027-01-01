@@ -38,6 +38,7 @@ import de.jonte.chameleon.data.DumpJson
 import de.jonte.chameleon.protocol.DumpFormats
 import de.jonte.chameleon.protocol.Hex
 import de.jonte.chameleon.protocol.SavedCard
+import de.jonte.chameleon.protocol.CardTypeDetector
 import de.jonte.chameleon.protocol.TagType
 import de.jonte.chameleon.ui.Accent
 import de.jonte.chameleon.ui.AppCard
@@ -132,13 +133,29 @@ internal fun importCardFromUri(context: android.content.Context, uri: Uri): Save
     return when {
         name.endsWith(".json", true) -> text?.let { t -> DumpJson.fromJson(t)?.let { c -> c.copy(name = c.name.ifBlank { cardName }) } }
         name.endsWith(".nfc", true) -> text?.let { DumpFormats.fromNfc(it)?.copy(name = cardName) }
-        name.endsWith(".mct", true) -> text?.let { blocks ->
-            val bs = DumpFormats.fromMct(blocks, 16)
-            if (bs.isEmpty()) null else SavedCard(UUID.randomUUID().toString(), cardName, TagType.MIFARE_1K, "", blocks = bs, createdAt = System.currentTimeMillis())
+        name.endsWith(".mct", true) -> text?.let { t ->
+            val classic = DumpFormats.fromMct(t, 16)
+            val bs = if (classic.isNotEmpty()) classic else DumpFormats.fromMct(t, 4)
+            val blockSize = if (classic.isNotEmpty()) 16 else 4
+            if (bs.isEmpty()) null else {
+                var type = CardTypeDetector.detect(blocks = bs, blockSize = blockSize)
+                if (type == TagType.UNKNOWN) type = if (blockSize == 4) TagType.ULTRALIGHT else TagType.MIFARE_1K
+                SavedCard(UUID.randomUUID().toString(), cardName, type, "", blocks = bs, createdAt = System.currentTimeMillis())
+            }
         }
         else -> {
-            val bs = DumpFormats.fromBin(bytes, 16)
-            if (bs.isEmpty()) null else SavedCard(UUID.randomUUID().toString(), cardName, TagType.MIFARE_1K, "", blocks = bs, createdAt = System.currentTimeMillis())
+            val type = when (bytes.size) {
+                320 -> TagType.MIFARE_MINI
+                1024 -> TagType.MIFARE_1K
+                2048 -> TagType.MIFARE_2K
+                4096 -> TagType.MIFARE_4K
+                64 -> TagType.ULTRALIGHT
+                else -> {
+                    if (bytes.size > 0 && bytes.size % 4 == 0 && bytes.size <= 1024) TagType.ULTRALIGHT else TagType.MIFARE_1K
+                }
+            }
+            val bs = DumpFormats.fromBin(bytes, type.blockSize)
+            if (bs.isEmpty()) null else SavedCard(UUID.randomUUID().toString(), cardName, type, "", blocks = bs, createdAt = System.currentTimeMillis())
         }
     }
 }

@@ -136,6 +136,9 @@
     <string name="detail_rename_hint">Neuer Name</string>
     <string name="detail_compare">Dump vergleichen</string>
     <string name="detail_export">Exportieren</string>
+    <string name="detail_redetect_type">Typ neu erkennen</string>
+    <string name="detail_change_type">Kartentyp ändern</string>
+    <string name="detail_pick_type">Kartentyp wählen</string>
     <string name="detail_delete_title">Karte löschen</string>
     <string name="detail_delete_text">„%1$s“ wirklich aus der Bibliothek löschen?</string>
     <string name="detail_tags_title">Tags</string>

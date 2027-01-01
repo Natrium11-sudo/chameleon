@@ -81,7 +81,7 @@ open class CardStore(private val file: File) {
         return SavedCard(
             id = o.optString("id"),
             name = o.optString("name"),
-            tagType = TagType.fromId(o.optInt("tagType")),
+            tagType = TagType.fromAny(o.opt("tagType")),
             uidHex = o.optString("uid"),
             sak = o.optInt("sak"),
             atqaHex = o.optString("atqa"),

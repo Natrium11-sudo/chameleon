@@ -2,6 +2,7 @@ package de.jonte.chameleon.data
 
 import de.jonte.chameleon.protocol.FoundKey
 import de.jonte.chameleon.protocol.SavedCard
+import de.jonte.chameleon.protocol.CardTypeDetector
 import de.jonte.chameleon.protocol.TagType
 import org.json.JSONArray
 import org.json.JSONObject
@@ -36,13 +37,24 @@ object DumpJson {
     fun fromJson(text: String): SavedCard? {
         return try {
             val o = JSONObject(text)
-            val tagType = TagType.fromId(o.optInt("tagType"))
             val blocksArr = o.optJSONArray("blocks") ?: JSONArray()
             val blocks = (0 until blocksArr.length()).map { blocksArr.optString(it, "") }
             val keysArr = o.optJSONArray("keys") ?: JSONArray()
             val keys = (0 until keysArr.length()).mapNotNull { i ->
                 val k = keysArr.optJSONObject(i) ?: return@mapNotNull null
                 FoundKey(k.optInt("sector"), k.optString("type", "A").firstOrNull() ?: 'A', k.optString("key"))
+            }
+            var tagType = TagType.fromAny(o.opt("tagType"))
+            if (tagType == TagType.UNKNOWN) {
+                val bs = if (o.has("blockSize")) o.optInt("blockSize") else 0
+                tagType = CardTypeDetector.detect(
+                    uidHex = o.optString("uid"),
+                    atqaHex = o.optString("atqa"),
+                    sak = o.optInt("sak"),
+                    blocks = blocks,
+                    keys = keys,
+                    blockSize = if (bs > 0) bs else null
+                )
             }
             val tagsArr = o.optJSONArray("tags") ?: JSONArray()
             val tags = (0 until tagsArr.length()).map { tagsArr.optString(it) }.filter { it.isNotEmpty() }

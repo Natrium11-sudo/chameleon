@@ -10,7 +10,9 @@ import de.jonte.chameleon.protocol.CardReader
 import de.jonte.chameleon.protocol.CardWriter
 import de.jonte.chameleon.protocol.DefaultKeys
 import de.jonte.chameleon.protocol.KeyDictionary
+import de.jonte.chameleon.protocol.CardTypeDetector
 import de.jonte.chameleon.protocol.SavedCard
+import de.jonte.chameleon.protocol.TagType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -93,6 +95,24 @@ class LibraryViewModel(
         val clean = name.trim()
         if (clean.isEmpty()) return
         save(card.copy(name = clean))
+    }
+
+    fun redetectType(id: String) {
+        val card = card(id) ?: return
+        val detected = CardTypeDetector.detect(
+            uidHex = card.uidHex,
+            atqaHex = card.atqaHex,
+            sak = card.sak,
+            blocks = card.blocks,
+            keys = card.keys
+        )
+        if (detected != TagType.UNKNOWN) save(card.copy(tagType = detected))
+    }
+
+    fun setType(id: String, type: TagType) {
+        val card = card(id) ?: return
+        if (type == TagType.UNKNOWN) return
+        save(card.copy(tagType = type))
     }
 
     fun setTags(id: String, tags: List<String>) {

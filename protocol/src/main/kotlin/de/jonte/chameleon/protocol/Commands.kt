@@ -215,6 +215,28 @@ enum class TagType(val id: Int) {
         private val EM410X_TYPES = setOf(EM410X, EM410X_16, EM410X_32, EM410X_64, EM410X_ELECTRA)
 
         fun fromId(id: Int): TagType = entries.firstOrNull { it.id == id } ?: UNKNOWN
+
+        /** Parses a tag type from its enum name (case-insensitive). */
+        fun fromName(name: String): TagType? =
+            entries.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) }
+
+        /** Accepts a numeric id, a numeric string or an enum name. Returns UNKNOWN on failure. */
+        fun fromAny(value: Any?): TagType {
+            return when (value) {
+                null -> UNKNOWN
+                is TagType -> value
+                is Int -> fromId(value)
+                is Number -> fromId(value.toInt())
+                is String -> {
+                    val t = value.trim()
+                    if (t.isEmpty()) UNKNOWN
+                    else t.toIntOrNull()?.let { fromId(it) }
+                        ?: fromName(t)
+                        ?: UNKNOWN
+                }
+                else -> UNKNOWN
+            }
+        }
     }
 }
 
