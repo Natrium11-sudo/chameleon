@@ -35,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.jonte.chameleon.R
+import de.jonte.chameleon.device.SlotState
 import de.jonte.chameleon.protocol.SavedCard
 import de.jonte.chameleon.protocol.TagType
 import de.jonte.chameleon.ui.Accent
@@ -299,6 +301,7 @@ fun CardDetailScreen(
 ) {
     val cards by viewModel.cards.collectAsStateWithLifecycle()
     val op by viewModel.op.collectAsStateWithLifecycle()
+    val slots by viewModel.slots.collectAsStateWithLifecycle()
     val card = cards.firstOrNull { it.id == cardId }
     var showDelete by remember { mutableStateOf(false) }
     var showRename by remember { mutableStateOf(false) }
@@ -620,6 +623,9 @@ fun CardDetailScreen(
     if (showSlotPicker && card != null) {
         LibrarySlotDialog(
             card = card,
+            connected = connected,
+            slots = slots,
+            onRefresh = { viewModel.refreshSlots() },
             onDismiss = { showSlotPicker = false },
             onWrite = { slot ->
                 showSlotPicker = false
@@ -657,13 +663,38 @@ fun CardDetailScreen(
 }
 
 @Composable
-private fun LibrarySlotDialog(card: SavedCard, onDismiss: () -> Unit, onWrite: (Int) -> Unit) {
+private fun LibrarySlotDialog(
+    card: SavedCard,
+    connected: Boolean,
+    slots: List<SlotState>,
+    onRefresh: () -> Unit,
+    onDismiss: () -> Unit,
+    onWrite: (Int) -> Unit
+) {
     val cardIsHf = card.isHf
     var hf by remember { mutableStateOf(cardIsHf) }
     var selectedSlot by remember { mutableStateOf<Int?>(null) }
     var confirm by remember { mutableStateOf(false) }
     val freqOk = hf == cardIsHf
     val freqLabel = if (hf) "HF" else "LF"
+    val occupancyKnown = connected && slots.size >= 8
+
+    LaunchedEffect(connected, hf) {
+        if (connected) onRefresh()
+    }
+
+    fun isOccupied(slot: SlotState): Boolean =
+        if (hf) (slot.hfEnabled || slot.hfType != TagType.UNKNOWN) else (slot.lfEnabled || slot.lfType != TagType.UNKNOWN)
+
+    @Composable
+    fun occupiedName(slot: SlotState): String {
+        val name = if (hf) slot.hfName else slot.lfName
+        val type = if (hf) slot.hfType else slot.lfType
+        return if (name.isNotBlank()) name else if (type != TagType.UNKNOWN) tagTypeLabel(type) else "belegt"
+    }
+
+    val selectedSlotState = selectedSlot?.let { slots.getOrNull(it) }
+    val selectedOccupied = selectedSlotState != null && occupancyKnown && isOccupied(selectedSlotState)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -676,10 +707,20 @@ private fun LibrarySlotDialog(card: SavedCard, onDismiss: () -> Unit, onWrite: (
         },
         text = {
             if (confirm && selectedSlot != null) {
-                Text(
-                    stringResource(R.string.detail_slot_confirm_text, card.name.ifBlank { stringResource(R.string.library_no_name) }, selectedSlot!! + 1, freqLabel),
-                    color = TextSecondary
-                )
+                Column {
+                    Text(
+                        stringResource(R.string.detail_slot_confirm_text, card.name.ifBlank { stringResource(R.string.library_no_name) }, selectedSlot!! + 1, freqLabel),
+                        color = TextSecondary
+                    )
+                    if (selectedOccupied) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Slot ${selectedSlot!! + 1} ($freqLabel) ist belegt mit ${occupiedName(selectedSlotState!!)} und wird überschrieben.",
+                            color = Danger,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
             } else {
                 Column {
                     Text(stringResource(R.string.detail_pick_slot_hint), color = TextSecondary, fontSize = 13.sp)
@@ -694,26 +735,56 @@ private fun LibrarySlotDialog(card: SavedCard, onDismiss: () -> Unit, onWrite: (
                         color = if (freqOk) TextSecondary else Danger,
                         fontSize = 12.sp
                     )
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(8.dp))
+                    if (!occupancyKnown) {
+                        Text(
+                            "Belegung unbekannt, bitte Gerät verbinden.",
+                            color = Danger,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(Modifier.height(8.dp))
+                    }
                     for (row in 0 until 2) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (col in 0 until 4) {
                                 val slot = row * 4 + col
                                 val selected = selectedSlot == slot
+                                val slotState = slots.getOrNull(slot)
+                                val occupied = occupancyKnown && slotState != null && isOccupied(slotState)
                                 Surface(
                                     shape = RoundedCornerShape(14.dp),
-                                    color = if (selected) Accent else de.jonte.chameleon.ui.Surface3,
+                                    color = if (selected) Accent else if (occupied) Danger.copy(alpha = 0.25f) else de.jonte.chameleon.ui.Surface3,
                                     onClick = { if (freqOk) selectedSlot = slot },
                                     enabled = freqOk,
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text(
-                                        stringResource(R.string.slots_number, slot + 1),
-                                        color = if (selected) androidx.compose.ui.graphics.Color(0xFF00201A) else if (freqOk) TextPrimary else TextSecondary,
-                                        fontWeight = FontWeight.SemiBold,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
-                                    )
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                                    ) {
+                                        Text(
+                                            stringResource(R.string.slots_number, slot + 1),
+                                            color = if (selected) androidx.compose.ui.graphics.Color(0xFF00201A) else if (freqOk) TextPrimary else TextSecondary,
+                                            fontWeight = FontWeight.SemiBold,
+                                            textAlign = TextAlign.Center
+                                        )
+                                        Text(
+                                            if (!occupancyKnown) "unbekannt" else if (occupied) "belegt" else "frei",
+                                            color = if (occupied) Danger else TextSecondary,
+                                            fontSize = 10.sp,
+                                            textAlign = TextAlign.Center
+                                        )
+                                        if (occupied && slotState != null) {
+                                            Text(
+                                                occupiedName(slotState),
+                                                color = TextSecondary,
+                                                fontSize = 9.sp,
+                                                textAlign = TextAlign.Center,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }

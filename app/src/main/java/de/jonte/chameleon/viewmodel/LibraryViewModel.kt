@@ -6,6 +6,7 @@ import de.jonte.chameleon.ErrorText
 import de.jonte.chameleon.data.CardStore
 import de.jonte.chameleon.data.DictionaryStore
 import de.jonte.chameleon.device.DeviceManager
+import de.jonte.chameleon.device.SlotState
 import de.jonte.chameleon.protocol.CardReader
 import de.jonte.chameleon.protocol.CardWriter
 import de.jonte.chameleon.protocol.DefaultKeys
@@ -67,6 +68,8 @@ class LibraryViewModel(
                 else -> filtered.sortedBy { it.name.lowercase() }
             }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val slots: StateFlow<List<SlotState>> = deviceManager.slots
 
     private val _op = MutableStateFlow<LibraryOpState>(LibraryOpState.Idle)
     val op: StateFlow<LibraryOpState> = _op.asStateFlow()
@@ -211,6 +214,12 @@ class LibraryViewModel(
 
     fun dismissOp() {
         if (_op.value !is LibraryOpState.Running) _op.value = LibraryOpState.Idle
+    }
+
+    fun refreshSlots() {
+        viewModelScope.launch {
+            runCatching { deviceManager.refreshSlots() }
+        }
     }
 }
 
