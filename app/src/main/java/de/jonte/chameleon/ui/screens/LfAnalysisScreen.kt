@@ -52,7 +52,7 @@ fun LfAnalysisScreen(viewModel: LfAnalysisViewModel, connected: Boolean, onBack:
         item {
             Column {
                 BackHeader(stringResource(R.string.lf_analysis_title), onBack)
-                Text("LF-Feld bzw. ADC-Samples aufnehmen und auswerten.", color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
+                Text(stringResource(R.string.ui_5562ee7f35), color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
             }
         }
         if (!connected) item { NoticeCard(stringResource(R.string.not_connected_hint)) }
@@ -63,16 +63,16 @@ fun LfAnalysisScreen(viewModel: LfAnalysisViewModel, connected: Boolean, onBack:
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PrimaryButton(text = "LF-Sniff starten", onClick = { viewModel.capture(timeout.toIntOrNull() ?: 2000) }, enabled = connected && !busy, modifier = Modifier.weight(1f))
-                    SecondaryButton(text = "ADC lesen", onClick = { viewModel.readAdc() }, enabled = connected && !busy, modifier = Modifier.weight(1f))
+                    SecondaryButton(text = stringResource(R.string.ui_57fecec925), onClick = { viewModel.readAdc() }, enabled = connected && !busy, modifier = Modifier.weight(1f))
                 }
             }
         }
         samples?.let { data ->
             item {
                 AppCard {
-                    Text("Ergebnis (${data.size} Bytes)", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                    Text(stringResource(R.string.dyn_6c17dc9a, data.size), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                     Spacer(Modifier.height(8.dp))
-                    Text("Min: ${data.minOrNull()?.toInt()?.and(0xFF) ?: 0}  Max: ${data.maxOrNull()?.toInt()?.and(0xFF) ?: 0}  Mittel: ${if (data.isEmpty()) 0 else data.map { it.toInt() and 0xFF }.average().toInt()}", color = TextSecondary, fontSize = 13.sp)
+                    Text(stringResource(R.string.dyn_18fb3efc, data.minOrNull()?.toInt()?.and(0xFF) ?: 0, data.maxOrNull()?.toInt()?.and(0xFF) ?: 0, if (data.isEmpty()) 0 else data.map { it.toInt() and 0xFF }.average().toInt()), color = TextSecondary, fontSize = 13.sp)
                     Spacer(Modifier.height(8.dp))
                     Text(data.toHex(spaced = true), color = Accent, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
                 }

@@ -223,7 +223,7 @@ fun LibraryScreen(
         }
         item {
             SecondaryButton(
-                text = "Import/Export",
+                text = stringResource(R.string.ui_c366dd1a81),
                 onClick = onOpenIo
             )
         }
@@ -287,7 +287,7 @@ private fun CardListRow(card: SavedCard, onClick: () -> Unit) {
                         Spacer(Modifier.height(4.dp))
                     }
                     if (card.tags.size > 2) {
-                        Text("+${card.tags.size - 2}", color = TextSecondary, fontSize = 11.sp)
+                        Text(stringResource(R.string.dyn_7382fb27, card.tags.size - 2), color = TextSecondary, fontSize = 11.sp)
                     }
                 }
             }
@@ -722,7 +722,7 @@ private fun LibrarySlotDialog(
                     if (selectedOccupied) {
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "Slot ${selectedSlot!! + 1} ($freqLabel) ist belegt mit ${occupiedName(selectedSlotState!!)} und wird überschrieben.",
+                            stringResource(R.string.dyn_583f1a6b, selectedSlot!! + 1, freqLabel, occupiedName(selectedSlotState!!)),
                             color = Danger,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -745,7 +745,7 @@ private fun LibrarySlotDialog(
                     Spacer(Modifier.height(8.dp))
                     if (!occupancyKnown) {
                         Text(
-                            "Belegung unbekannt, bitte Gerät verbinden.",
+                            stringResource(R.string.ui_78f83341df),
                             color = Danger,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold

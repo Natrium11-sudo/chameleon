@@ -88,7 +88,7 @@ fun QrScreen(viewModel: LibraryViewModel, onBack: () -> Unit) {
         item { NoticeCard(message = stringResource(R.string.qr_large_hint)) }
         item {
             AppCard {
-                Text("Karte wählen", color = TextSecondary, fontSize = 13.sp)
+                Text(stringResource(R.string.ui_3d0f62259e), color = TextSecondary, fontSize = 13.sp)
                 cards.forEachIndexed { i, c ->
                     SecondaryButton(text = c.name.ifBlank { stringResource(R.string.library_no_name) }, onClick = { selected = i }, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp))
                 }
@@ -109,7 +109,7 @@ fun QrScreen(viewModel: LibraryViewModel, onBack: () -> Unit) {
         }
         item {
             AppCard {
-                Text("QR einlesen", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Text(stringResource(R.string.ui_e1fc94df96), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 Spacer(Modifier.height(8.dp))
                 if (!hasPermission) {
                     PrimaryButton(text = stringResource(R.string.action_grant_permissions), onClick = { launcher.launch(Manifest.permission.CAMERA) })
@@ -158,7 +158,7 @@ fun QrScreen(viewModel: LibraryViewModel, onBack: () -> Unit) {
                 }
                 scanned?.let {
                     Spacer(Modifier.height(8.dp))
-                    Text("Gelesen: $it", color = TextSecondary, fontSize = 13.sp)
+                    Text(stringResource(R.string.dyn_8812ce58, it), color = TextSecondary, fontSize = 13.sp)
                 }
             }
         }

@@ -1,5 +1,9 @@
 package de.jonte.chameleon.viewmodel
 
+import android.content.Context
+import de.jonte.chameleon.R
+import de.jonte.chameleon.data.LanguageStore
+
 import de.jonte.chameleon.ErrorText
 import de.jonte.chameleon.device.DeviceManager
 import de.jonte.chameleon.device.SlotState
@@ -30,8 +34,12 @@ internal suspend fun DeviceManager.handleIfLost(error: Throwable) {
 
 class DeviceViewModel(
     private val deviceManager: DeviceManager,
-    private val errors: ErrorText
+    private val errors: ErrorText,
+    private val context: Context? = null
 ) : ViewModel() {
+    private fun t(resId: Int, vararg args: Any): String =
+        context?.let { LanguageStore.localizedContext(it).getString(resId, *args) } ?: ""
+
     val state = deviceManager.state
     val info = deviceManager.info
     val slots = deviceManager.slots
@@ -171,8 +179,11 @@ class SlotsViewModel(
     private val deviceManager: DeviceManager,
     private val cardStore: de.jonte.chameleon.data.CardStore,
     private val colorStore: de.jonte.chameleon.data.SlotColors,
-    private val errors: ErrorText
+    private val errors: ErrorText,
+    private val context: Context? = null
 ) : ViewModel() {
+    private fun t(resId: Int, vararg args: Any): String =
+        context?.let { LanguageStore.localizedContext(it).getString(resId, *args) } ?: ""
     val slots = deviceManager.slots
     private val _cards = MutableStateFlow<List<SavedCard>>(emptyList())
     val cards: StateFlow<List<SavedCard>> = _cards.asStateFlow()
@@ -363,7 +374,7 @@ class SlotsViewModel(
 
     fun copySlot(source: Int, target: Int, frequency: Frequency) {
         if (source == target) {
-            _message.value = "Quell- und Zielslot müssen verschieden sein."
+            _message.value = t(R.string.vm_source_target_slots_differ)
             return
         }
         if (copyJob?.isActive == true) return
@@ -407,7 +418,7 @@ class SlotsViewModel(
 
     fun swapSlots(a: Int, b: Int, frequency: Frequency) {
         if (a == b) {
-            _message.value = "Zwei verschiedene Slots wählen."
+            _message.value = t(R.string.vm_choose_two_slots)
             return
         }
         if (copyJob?.isActive == true) return

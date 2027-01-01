@@ -66,7 +66,9 @@ private val slotPalette = listOf(
 @Composable
 fun SettingsScreen(
     themeMode: AppThemeMode,
+    languageMode: de.jonte.chameleon.data.AppLanguage,
     onThemeModeChange: (AppThemeMode) -> Unit,
+    onLanguageModeChange: (de.jonte.chameleon.data.AppLanguage) -> Unit,
     slotsViewModel: SlotsViewModel,
     connected: Boolean,
     onOpenDeviceSettings: () -> Unit,
@@ -75,6 +77,7 @@ fun SettingsScreen(
     val colors by slotsViewModel.colors.collectAsStateWithLifecycle()
     var selectedSlot by remember { mutableStateOf<Int?>(null) }
     var showThemeDialog by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { slotsViewModel.loadLocal() }
 
@@ -86,24 +89,35 @@ fun SettingsScreen(
         item { BackHeader("Einstellungen", onBack) }
 
         item {
-            SettingsSection("Darstellung") {
+            SettingsSection(stringResource(R.string.settings_section_appearance)) {
                 SettingsRow(
                     icon = Icons.Default.Settings,
-                    title = "Design",
-                    value = if (themeMode == AppThemeMode.DARK) "Dunkel" else "Liquid Glass",
+                    title = stringResource(R.string.settings_design),
+                    value = if (themeMode == AppThemeMode.DARK) stringResource(R.string.theme_dark) else stringResource(R.string.theme_liquid_glass),
                     onClick = { showThemeDialog = true }
                 )
             }
         }
 
         item {
-            SettingsSection("Slots") {
+            SettingsSection(stringResource(R.string.settings_section_language)) {
+                SettingsRow(
+                    icon = Icons.Default.Settings,
+                    title = stringResource(R.string.settings_language),
+                    value = if (languageMode == de.jonte.chameleon.data.AppLanguage.DE) "Deutsch" else "English",
+                    onClick = { showLanguageDialog = true }
+                )
+            }
+        }
+
+        item {
+            SettingsSection(stringResource(R.string.settings_section_slots)) {
                 for (slot in 0 until 8) {
                     val color = colors[slot]
                     SettingsRow(
                         icon = Icons.Default.Settings,
-                        title = "Slot ${slot + 1}",
-                        value = if (color == null) "Keine Farbe" else "",
+                        title = stringResource(R.string.dyn_0c71811b, slot + 1),
+                        value = if (color == null) stringResource(R.string.settings_no_color) else "",
                         trailing = {
                             BoxColor(color)
                         },
@@ -114,22 +128,45 @@ fun SettingsScreen(
         }
 
         item {
-            SettingsSection("Gerät") {
+            SettingsSection(stringResource(R.string.settings_section_device)) {
                 SettingsRow(
                     icon = Icons.Default.Settings,
-                    title = "Geräte-Einstellungen",
-                    value = "Speichern, Werksreset",
+                    title = stringResource(R.string.settings_device_settings),
+                    value = stringResource(R.string.settings_device_settings_desc),
                     onClick = onOpenDeviceSettings
                 )
             }
         }
 
         item {
-            SettingsSection("Über") {
+            SettingsSection(stringResource(R.string.settings_section_about)) {
                 SettingsRow(icon = Icons.Default.Info, title = "App", value = "Chameleon")
                 SettingsRow(icon = Icons.Default.Info, title = "Version", value = de.jonte.chameleon.BuildConfig.VERSION_NAME)
             }
         }
+    }
+
+    if (showLanguageDialog) {
+        AlertDialog(
+            onDismissRequest = { showLanguageDialog = false },
+            containerColor = if (themeMode == AppThemeMode.LIQUID_GLASS) de.jonte.chameleon.ui.Surface1.copy(alpha = 0.55f) else de.jonte.chameleon.ui.Surface2,
+            title = { Text(stringResource(R.string.settings_language), color = TextPrimary) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ThemeOption("Deutsch", languageMode == de.jonte.chameleon.data.AppLanguage.DE) {
+                        onLanguageModeChange(de.jonte.chameleon.data.AppLanguage.DE)
+                        showLanguageDialog = false
+                    }
+                    ThemeOption("English", languageMode == de.jonte.chameleon.data.AppLanguage.EN) {
+                        onLanguageModeChange(de.jonte.chameleon.data.AppLanguage.EN)
+                        showLanguageDialog = false
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLanguageDialog = false }) { Text(stringResource(R.string.settings_close), color = TextSecondary) }
+            }
+        )
     }
 
     if (showThemeDialog) {
@@ -150,7 +187,7 @@ fun SettingsScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showThemeDialog = false }) { Text("Schließen", color = TextSecondary) }
+                TextButton(onClick = { showThemeDialog = false }) { Text(stringResource(R.string.settings_close), color = TextSecondary) }
             }
         )
     }
@@ -159,7 +196,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { selectedSlot = null },
             containerColor = if (themeMode == AppThemeMode.LIQUID_GLASS) de.jonte.chameleon.ui.Surface1.copy(alpha = 0.55f) else de.jonte.chameleon.ui.Surface2,
-            title = { Text("Slot ${slot + 1} Farbe", color = TextPrimary) },
+            title = { Text(stringResource(R.string.settings_slot_color, slot + 1), color = TextPrimary) },
             text = {
                 Column {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -175,12 +212,12 @@ fun SettingsScreen(
                         slotsViewModel.setColor(slot, null)
                         selectedSlot = null
                     }) {
-                        Text("Keine Farbe", color = TextSecondary)
+                        Text(stringResource(R.string.ui_0c583cc7fc), color = TextSecondary)
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { selectedSlot = null }) { Text("Schließen", color = TextSecondary) }
+                TextButton(onClick = { selectedSlot = null }) { Text(stringResource(R.string.settings_close), color = TextSecondary) }
             }
         )
     }

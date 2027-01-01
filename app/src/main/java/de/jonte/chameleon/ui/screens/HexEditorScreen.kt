@@ -85,7 +85,7 @@ fun HexEditorScreen(viewModel: LibraryViewModel, cardId: String, onBack: () -> U
         items(editor.blockCount) { index ->
             val changed = editor.changedBlocks().contains(index)
             AppCard(highlighted = changed) {
-                Text("Block ${"%02X".format(index)}", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.dyn_8d5c58fc, "%02X".format(index)), color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
                 OutlinedTextField(
                     value = values.getOrElse(index) { "" },

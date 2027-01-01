@@ -57,12 +57,12 @@ fun DumpKeysScreen(viewModel: LibraryViewModel, onBack: () -> Unit) {
                 IconButton(onClick = onBack) {
                     Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = TextPrimary)
                 }
-                Text("Dump zu Schlüsseln", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(stringResource(R.string.ui_3813ddacec), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
             }
         }
         item {
             AppCard {
-                Text("Karte wählen", color = TextSecondary, fontSize = 13.sp)
+                Text(stringResource(R.string.ui_3d0f62259e), color = TextSecondary, fontSize = 13.sp)
                 cards.forEach { c ->
                     SecondaryButton(text = c.name.ifBlank { c.id }, onClick = { selected = c.id }, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp))
                 }
@@ -75,10 +75,10 @@ fun DumpKeysScreen(viewModel: LibraryViewModel, onBack: () -> Unit) {
                     Text(card.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                     Spacer(Modifier.height(8.dp))
                     if (keys.isEmpty()) {
-                        Text("Keine Trailer-Blöcke gefunden.", color = TextSecondary, fontSize = 13.sp)
+                        Text(stringResource(R.string.ui_338892ed1b), color = TextSecondary, fontSize = 13.sp)
                     } else {
                         keys.forEach { (sector, a, b) ->
-                            Text("Sektor $sector: A=$a B=$b", color = Accent, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                            Text(stringResource(R.string.dyn_f8b79b56, sector, a, b), color = Accent, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
                         }
                     }
                 }

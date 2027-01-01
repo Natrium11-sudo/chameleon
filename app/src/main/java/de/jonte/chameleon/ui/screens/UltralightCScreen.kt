@@ -57,7 +57,7 @@ fun UltralightCScreen(viewModel: UltralightCViewModel, connected: Boolean, onBac
         item {
             Column {
                 BackHeader("Ultralight C", onBack)
-                Text("Authentifizierung, Lesen, Schreiben, Schlüssel ändern.", color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
+                Text(stringResource(R.string.ui_d821763724), color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
             }
         }
         if (!connected) item { NoticeCard(stringResource(R.string.not_connected_hint)) }
@@ -65,7 +65,7 @@ fun UltralightCScreen(viewModel: UltralightCViewModel, connected: Boolean, onBac
         (state as? UltralightCState.Done)?.let { item { NoticeCard(it.message) } }
         item {
             AppCard {
-                OutlinedTextField(value = key, onValueChange = { key = it }, label = { Text("Schlüssel (32 Hex)") }, singleLine = true, textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, color = TextPrimary), colors = tfColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = key, onValueChange = { key = it }, label = { Text(stringResource(R.string.ui_3def97c275)) }, singleLine = true, textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, color = TextPrimary), colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 Row {
                     PrimaryButton(text = "Auth", onClick = { viewModel.auth(key) }, enabled = connected && key.length >= 32)
@@ -75,31 +75,31 @@ fun UltralightCScreen(viewModel: UltralightCViewModel, connected: Boolean, onBac
         }
         item {
             AppCard {
-                Text("Lesen", color = TextPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 17.sp)
+                Text(stringResource(R.string.ui_f2ab41ad9d), color = TextPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 17.sp)
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(value = page, onValueChange = { page = it }, label = { Text("Startseite") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(value = count, onValueChange = { count = it }, label = { Text("Anzahl") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                SecondaryButton(text = "Lesen", onClick = { viewModel.read(key, page.toIntOrNull() ?: 4, count.toIntOrNull() ?: 4) }, enabled = connected)
+                SecondaryButton(text = stringResource(R.string.ui_f2ab41ad9d), onClick = { viewModel.read(key, page.toIntOrNull() ?: 4, count.toIntOrNull() ?: 4) }, enabled = connected)
             }
         }
         item {
             AppCard {
-                Text("Schreiben", color = TextPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 17.sp)
+                Text(stringResource(R.string.ui_f4f5c5f415), color = TextPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 17.sp)
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(value = data, onValueChange = { data = it }, label = { Text("Daten (8 Hex)") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                SecondaryButton(text = "Schreiben", onClick = { viewModel.write(key, page.toIntOrNull() ?: 4, data) }, enabled = connected)
+                SecondaryButton(text = stringResource(R.string.ui_f4f5c5f415), onClick = { viewModel.write(key, page.toIntOrNull() ?: 4, data) }, enabled = connected)
             }
         }
         item {
             AppCard {
-                Text("Schlüssel ändern", color = TextPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 17.sp)
+                Text(stringResource(R.string.ui_8f1a1fbd4d), color = TextPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 17.sp)
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = newKey, onValueChange = { newKey = it }, label = { Text("Neuer Schlüssel (32 Hex)") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = newKey, onValueChange = { newKey = it }, label = { Text(stringResource(R.string.ui_67ff4aa740)) }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                SecondaryButton(text = "Ändern", onClick = { viewModel.setKey(key, newKey) }, enabled = connected && newKey.length >= 32)
+                SecondaryButton(text = stringResource(R.string.ui_e2398a51af), onClick = { viewModel.setKey(key, newKey) }, enabled = connected && newKey.length >= 32)
             }
         }
         result?.let { item { AppCard { Text(it, color = Accent, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 12.sp) } } }

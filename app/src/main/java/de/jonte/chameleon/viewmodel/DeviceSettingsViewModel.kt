@@ -1,5 +1,9 @@
 package de.jonte.chameleon.viewmodel
 
+import android.content.Context
+import de.jonte.chameleon.R
+import de.jonte.chameleon.data.LanguageStore
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.jonte.chameleon.ErrorText
@@ -19,8 +23,12 @@ sealed interface DeviceSettingsState {
 
 class DeviceSettingsViewModel(
     private val deviceManager: DeviceManager,
-    private val errors: ErrorText
+    private val errors: ErrorText,
+    private val context: Context? = null
 ) : ViewModel() {
+    private fun t(resId: Int, vararg args: Any): String =
+        context?.let { LanguageStore.localizedContext(it).getString(resId, *args) } ?: ""
+
     private val _state = MutableStateFlow<DeviceSettingsState>(DeviceSettingsState.Idle)
     val state: StateFlow<DeviceSettingsState> = _state.asStateFlow()
 
@@ -76,14 +84,14 @@ class DeviceSettingsViewModel(
     }
 
     fun factoryReset() {
-        _state.value = DeviceSettingsState.Running("Werksreset läuft…")
+        _state.value = DeviceSettingsState.Running(t(R.string.vm_factory_reset_running))
         viewModelScope.launch {
             try {
                 deviceManager.requireClient().resetSettings()
                 deviceManager.refreshInfo()
                 deviceManager.refreshSlots()
                 load()
-                _state.value = DeviceSettingsState.Done("Geräte-Einstellungen zurückgesetzt.")
+                _state.value = DeviceSettingsState.Done(t(R.string.vm_device_settings_reset))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = DeviceSettingsState.Failed(errors.of(e))
@@ -92,11 +100,11 @@ class DeviceSettingsViewModel(
     }
 
     fun wipeAllData() {
-        _state.value = DeviceSettingsState.Running("Lösche alle Nutzerdaten…")
+        _state.value = DeviceSettingsState.Running(t(R.string.vm_delete_user_data_running))
         viewModelScope.launch {
             try {
                 deviceManager.requireClient().wipeAllData()
-                _state.value = DeviceSettingsState.Done("Alle Nutzerdaten gelöscht.")
+                _state.value = DeviceSettingsState.Done(t(R.string.vm_user_data_deleted))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = DeviceSettingsState.Failed(errors.of(e))
@@ -165,7 +173,7 @@ class DeviceSettingsViewModel(
         viewModelScope.launch {
             try {
                 deviceManager.requireClient().deleteAllBleBonds()
-                _state.value = DeviceSettingsState.Done("Alle Bluetooth-Bindungen gelöscht.")
+                _state.value = DeviceSettingsState.Done(t(R.string.vm_bt_pairings_deleted))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = DeviceSettingsState.Failed(errors.of(e))

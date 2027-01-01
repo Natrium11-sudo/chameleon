@@ -1,5 +1,9 @@
 package de.jonte.chameleon.viewmodel
 
+import android.content.Context
+import de.jonte.chameleon.R
+import de.jonte.chameleon.data.LanguageStore
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.jonte.chameleon.ErrorText
@@ -21,8 +25,12 @@ sealed interface AdvancedRecoveryState {
 
 class AdvancedRecoveryViewModel(
     private val deviceManager: DeviceManager,
-    private val errors: ErrorText
+    private val errors: ErrorText,
+    private val context: Context? = null
 ) : ViewModel() {
+    private fun t(resId: Int, vararg args: Any): String =
+        context?.let { LanguageStore.localizedContext(it).getString(resId, *args) } ?: ""
+
     private val _state = MutableStateFlow<AdvancedRecoveryState>(AdvancedRecoveryState.Idle)
     val state: StateFlow<AdvancedRecoveryState> = _state.asStateFlow()
 
@@ -46,7 +54,7 @@ class AdvancedRecoveryViewModel(
         viewModelScope.launch {
             try {
                 deviceManager.requireClient().mf1SetDetectionEnable(enabled)
-                _state.value = AdvancedRecoveryState.Done(if (enabled) "Live-Erfassung aktiviert." else "Live-Erfassung deaktiviert.")
+                _state.value = AdvancedRecoveryState.Done(if (enabled) t(R.string.vm_live_detection_enabled) else t(R.string.vm_live_detection_disabled))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = AdvancedRecoveryState.Failed(errors.of(e))
@@ -67,13 +75,13 @@ class AdvancedRecoveryViewModel(
 
     fun computeMfkey() {
         viewModelScope.launch {
-            _state.value = AdvancedRecoveryState.Running("Berechne Schlüssel…")
+            _state.value = AdvancedRecoveryState.Running(t(R.string.vm_calc_keys))
             try {
                 val client = deviceManager.requireClient()
                 val count = client.mf1GetDetectionCount()
                 _mfkeyCount.value = count
                 if (count < 2) {
-                    _state.value = AdvancedRecoveryState.Failed("Keine Nonces erfasst.")
+                    _state.value = AdvancedRecoveryState.Failed(t(R.string.vm_no_nonces))
                     return@launch
                 }
                 val logs = client.mf1GetDetectionLog(0)
@@ -98,8 +106,8 @@ class AdvancedRecoveryViewModel(
                         break
                     }
                 }
-                _mfkeyResult.value = found ?: "Kein Schlüssel gefunden."
-                _state.value = AdvancedRecoveryState.Done("Fertig")
+                _mfkeyResult.value = found ?: t(R.string.vm_no_key)
+                _state.value = AdvancedRecoveryState.Done(t(R.string.vm_finished))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = AdvancedRecoveryState.Failed(errors.of(e))
@@ -109,12 +117,12 @@ class AdvancedRecoveryViewModel(
 
     fun runDarkside(blockTarget: Int, typeTarget: Int, firstRecover: Int, syncMax: Int) {
         viewModelScope.launch {
-            _state.value = AdvancedRecoveryState.Running("Darkside läuft…")
+            _state.value = AdvancedRecoveryState.Running(t(R.string.vm_darkside_running))
             try {
                 val r = deviceManager.requireClient().mf1DarksideAcquire(blockTarget, typeTarget, firstRecover, syncMax)
                 val d = r.data
                 _darksideResult.value = if (d == null) "Status ${r.status}" else "UID ${d.uid.toHex()} NT1 ${d.nt1.toHex()} par ${d.par} ks1 ${d.ks1} nr ${d.nr} ar ${d.ar}"
-                _state.value = AdvancedRecoveryState.Done("Fertig")
+                _state.value = AdvancedRecoveryState.Done(t(R.string.vm_finished))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = AdvancedRecoveryState.Failed(errors.of(e))
@@ -124,11 +132,11 @@ class AdvancedRecoveryViewModel(
 
     fun runNested(blockKnown: Int, typeKnown: Int, keyKnown: ByteArray, blockTarget: Int, typeTarget: Int) {
         viewModelScope.launch {
-            _state.value = AdvancedRecoveryState.Running("Nested läuft…")
+            _state.value = AdvancedRecoveryState.Running(t(R.string.vm_nested_running))
             try {
                 val r = deviceManager.requireClient().mf1NestedAcquire(blockKnown, typeKnown, keyKnown, blockTarget, typeTarget)
                 _nestedResult.value = r.joinToString("\n") { "nt ${it.nt.toHex()} nt_enc ${it.ntEnc.toHex()} par ${it.parity}" }
-                _state.value = AdvancedRecoveryState.Done("Fertig")
+                _state.value = AdvancedRecoveryState.Done(t(R.string.vm_finished))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = AdvancedRecoveryState.Failed(errors.of(e))
@@ -138,11 +146,11 @@ class AdvancedRecoveryViewModel(
 
     fun runStaticNested(blockKnown: Int, typeKnown: Int, keyKnown: ByteArray, blockTarget: Int, typeTarget: Int) {
         viewModelScope.launch {
-            _state.value = AdvancedRecoveryState.Running("Static Nested läuft…")
+            _state.value = AdvancedRecoveryState.Running(t(R.string.vm_static_nested_running))
             try {
                 val r = deviceManager.requireClient().mf1StaticNestedAcquire(blockKnown, typeKnown, keyKnown, blockTarget, typeTarget)
                 _staticNestedResult.value = "UID ${r.uid.toHex()} · ${r.nts.size} Nonces"
-                _state.value = AdvancedRecoveryState.Done("Fertig")
+                _state.value = AdvancedRecoveryState.Done(t(R.string.vm_finished))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = AdvancedRecoveryState.Failed(errors.of(e))
@@ -152,11 +160,11 @@ class AdvancedRecoveryViewModel(
 
     fun runHardnested(slow: Boolean, blockKnown: Int, typeKnown: Int, keyKnown: ByteArray, blockTarget: Int, typeTarget: Int) {
         viewModelScope.launch {
-            _state.value = AdvancedRecoveryState.Running("Hardnested läuft…")
+            _state.value = AdvancedRecoveryState.Running(t(R.string.vm_hardnested_running))
             try {
                 val r = deviceManager.requireClient().mf1HardnestedAcquire(slow, blockKnown, typeKnown, keyKnown, blockTarget, typeTarget)
                 _hardnestedResult.value = r.toHex()
-                _state.value = AdvancedRecoveryState.Done("Fertig")
+                _state.value = AdvancedRecoveryState.Done(t(R.string.vm_finished))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = AdvancedRecoveryState.Failed(errors.of(e))
@@ -166,11 +174,11 @@ class AdvancedRecoveryViewModel(
 
     fun runEncNested(backdoorKey: ByteArray, sectorCount: Int, startingSector: Int) {
         viewModelScope.launch {
-            _state.value = AdvancedRecoveryState.Running("Encrypted Nested läuft…")
+            _state.value = AdvancedRecoveryState.Running(t(R.string.vm_enc_nested_running))
             try {
                 val r = deviceManager.requireClient().mf1EncNestedAcquire(backdoorKey, sectorCount, startingSector)
                 _encNestedResult.value = r.toHex()
-                _state.value = AdvancedRecoveryState.Done("Fertig")
+                _state.value = AdvancedRecoveryState.Done(t(R.string.vm_finished))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = AdvancedRecoveryState.Failed(errors.of(e))

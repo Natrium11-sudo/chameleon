@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +42,7 @@ import de.jonte.chameleon.ui.TextSecondary
 
 @Composable
 fun UtilScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
     var input by remember { mutableStateOf("") }
     var result by remember { mutableStateOf("") }
     LazyColumn(
@@ -70,15 +72,15 @@ fun UtilScreen(onBack: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PrimaryButton(text = "BCC", onClick = {
                         val bytes = runCatching { Hex.decode(input.replace(" ", "")) }.getOrNull()
-                        result = if (bytes == null) "Ungültig" else MifareUtil.bcc(bytes).toString(16).padStart(2, '0').uppercase()
+                        result = if (bytes == null) context.getString(R.string.ui_7a123ddb46) else MifareUtil.bcc(bytes).toString(16).padStart(2, '0').uppercase()
                     })
                     PrimaryButton(text = "Bytes", onClick = {
                         val bytes = runCatching { Hex.decode(input.replace(" ", "")) }.getOrNull()
-                        result = bytes?.size?.toString() ?: "Ungültig"
+                        result = bytes?.size?.toString() ?: context.getString(R.string.ui_7a123ddb46)
                     })
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("Ergebnis: $result", color = Accent, fontFamily = FontFamily.Monospace, fontSize = 14.sp)
+                Text(stringResource(R.string.dyn_26bd5b9f, result), color = Accent, fontFamily = FontFamily.Monospace, fontSize = 14.sp)
             }
         }
     }

@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +49,7 @@ import de.jonte.chameleon.viewmodel.AdvancedRecoveryViewModel
 
 @Composable
 fun AdvancedRecoveryScreen(viewModel: AdvancedRecoveryViewModel, connected: Boolean, onBack: () -> Unit) {
+    val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val mfkeyResult by viewModel.mfkeyResult.collectAsStateWithLifecycle()
     val mfkeyCount by viewModel.mfkeyCount.collectAsStateWithLifecycle()
@@ -82,11 +84,11 @@ fun AdvancedRecoveryScreen(viewModel: AdvancedRecoveryViewModel, connected: Bool
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SecondaryButton(text = "Zähler laden", onClick = { viewModel.refreshMfkeyCount() }, enabled = connected)
-                    PrimaryButton(text = "Schlüssel berechnen", onClick = { viewModel.computeMfkey() }, enabled = connected)
+                    SecondaryButton(text = stringResource(R.string.ui_1f81905395), onClick = { viewModel.refreshMfkeyCount() }, enabled = connected)
+                    PrimaryButton(text = stringResource(R.string.ui_c0672c75e1), onClick = { viewModel.computeMfkey() }, enabled = connected)
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("Erfasste Nonces: $mfkeyCount", color = TextSecondary, fontSize = 13.sp)
+                Text(stringResource(R.string.dyn_7f6ff747, mfkeyCount), color = TextSecondary, fontSize = 13.sp)
                 mfkeyResult?.let { Text(it, color = Accent, fontFamily = FontFamily.Monospace, fontSize = 14.sp) }
             }
         }
@@ -161,6 +163,7 @@ private fun Mfkey32ManualCard() {
     var nr1 by remember { mutableStateOf("") }
     var ar1 by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<String?>(null) }
+    val noKeyText = stringResource(R.string.ui_e129a730fa)
     AppCard {
         Text("Mfkey32 (manuell)", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
         Spacer(Modifier.height(8.dp))
@@ -180,7 +183,7 @@ private fun Mfkey32ManualCard() {
             val key = runCatching {
                 recovery32(uid.trim().toUInt(16), nt0.trim().toUInt(16), nr0.trim().toUInt(16), ar0.trim().toUInt(16), nt1.trim().toUInt(16), nr1.trim().toUInt(16), ar1.trim().toUInt(16))
             }.getOrNull()
-            result = if (key == null || key == 0uL) "Kein Schlüssel gefunden." else key.toString(16).padStart(12, '0')
+            result = if (key == null || key == 0uL) noKeyText else key.toString(16).padStart(12, '0')
         })
         result?.let { Text(it, color = Accent, fontFamily = FontFamily.Monospace, fontSize = 14.sp) }
     }
@@ -194,6 +197,7 @@ private fun NestedManualCard() {
     var rchal by remember { mutableStateOf("") }
     var rresp by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<String?>(null) }
+    val noKeyText = stringResource(R.string.ui_e129a730fa)
     AppCard {
         Text("Nested (manuell)", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
         Spacer(Modifier.height(8.dp))
@@ -209,7 +213,7 @@ private fun NestedManualCard() {
         field("rresp", rresp) { rresp = it }
         PrimaryButton(text = "Berechnen", onClick = {
             val key = runCatching { recoveryNested(uid.trim().toUInt(16), chal.trim().toUInt(16), encChal.trim().toUInt(16), rchal.trim().toUInt(16), rresp.trim().toUInt(16)) }.getOrNull()
-            result = if (key == null || key == 0uL) "Kein Schlüssel gefunden." else key.toString(16).padStart(12, '0')
+            result = if (key == null || key == 0uL) noKeyText else key.toString(16).padStart(12, '0')
         })
         result?.let { Text(it, color = Accent, fontFamily = FontFamily.Monospace, fontSize = 14.sp) }
     }

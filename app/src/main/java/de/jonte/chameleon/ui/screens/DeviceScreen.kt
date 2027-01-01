@@ -48,6 +48,8 @@ import de.jonte.chameleon.ui.TextSecondary
 import de.jonte.chameleon.ui.Warn
 import de.jonte.chameleon.viewmodel.DeviceViewModel
 
+import androidx.compose.ui.platform.LocalContext
+
 @Composable
 fun DeviceScreen(
     viewModel: DeviceViewModel,
@@ -55,6 +57,7 @@ fun DeviceScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val info by viewModel.info.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val usb by viewModel.usbResults.collectAsStateWithLifecycle()
     val ble by viewModel.bleResults.collectAsStateWithLifecycle()
     val scanning by viewModel.scanning.collectAsStateWithLifecycle()
@@ -237,7 +240,7 @@ fun DeviceScreen(
             if (usb.isEmpty() && !scanning) {
                 item { Text(stringResource(R.string.device_no_usb), color = TextSecondary, fontSize = 14.sp) }
             }
-            items(usb, key = { "usb-${it.id}" }) { target ->
+            items(usb, key = { context.getString(R.string.dyn_db871b43, it.id) }) { target ->
                 TargetCard(target) { viewModel.connect(target) }
             }
             if (scanning || ble.isNotEmpty()) {
@@ -246,7 +249,7 @@ fun DeviceScreen(
             if (ble.isEmpty() && scanning) {
                 item { Text(stringResource(R.string.device_searching_ble), color = TextSecondary, fontSize = 14.sp) }
             }
-            items(ble, key = { "ble-${it.id}" }) { target ->
+            items(ble, key = { context.getString(R.string.dyn_cd522861, it.id) }) { target ->
                 TargetCard(target) { viewModel.connect(target) }
             }
         }
@@ -288,7 +291,7 @@ private fun TargetCard(target: DeviceTarget, onConnect: () -> Unit) {
                     target.model == DeviceModel.ULTRA -> stringResource(R.string.model_ultra)
                     target.model == DeviceModel.LITE -> stringResource(R.string.model_lite)
                     else -> stringResource(R.string.device_unknown_name)
-                } + (target.rssi?.let { " · $it dBm" } ?: ""),
+                } + (target.rssi?.let { stringResource(R.string.dyn_fc8778e2, it) } ?: ""),
                 color = TextSecondary,
                 fontSize = 13.sp,
                 modifier = Modifier.weight(1f)

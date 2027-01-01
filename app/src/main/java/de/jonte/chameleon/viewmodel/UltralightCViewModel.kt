@@ -1,5 +1,9 @@
 package de.jonte.chameleon.viewmodel
 
+import android.content.Context
+import de.jonte.chameleon.R
+import de.jonte.chameleon.data.LanguageStore
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.jonte.chameleon.ErrorText
@@ -20,8 +24,12 @@ sealed interface UltralightCState {
 
 class UltralightCViewModel(
     private val deviceManager: DeviceManager,
-    private val errors: ErrorText
+    private val errors: ErrorText,
+    private val context: Context? = null
 ) : ViewModel() {
+    private fun t(resId: Int, vararg args: Any): String =
+        context?.let { LanguageStore.localizedContext(it).getString(resId, *args) } ?: ""
+
     private val _state = MutableStateFlow<UltralightCState>(UltralightCState.Idle)
     val state: StateFlow<UltralightCState> = _state.asStateFlow()
     private val _result = MutableStateFlow<String?>(null)
@@ -75,13 +83,13 @@ class UltralightCViewModel(
 
     fun setKey(oldKeyHex: String, newKeyHex: String) {
         viewModelScope.launch {
-            _state.value = UltralightCState.Running("Ändere Schlüssel…")
+            _state.value = UltralightCState.Running(t(R.string.vm_change_keys))
             try {
                 val oldKey = Hex.decode(oldKeyHex.trim())
                 val newKey = Hex.decode(newKeyHex.trim())
                 deviceManager.requireClient().mf0UlcSetKey(oldKey, newKey)
-                _result.value = "Schlüssel geändert."
-                _state.value = UltralightCState.Done("Schlüssel geändert.")
+                _result.value = t(R.string.vm_keys_changed)
+                _state.value = UltralightCState.Done(t(R.string.vm_keys_changed))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = UltralightCState.Failed(errors.of(e))

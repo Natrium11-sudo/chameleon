@@ -84,13 +84,13 @@ fun IdLogScreen(viewModel: IdLogViewModel, onBack: () -> Unit) {
                     Column(Modifier.weight(1f)) {
                         Text(e.uidHex.chunked(2).joinToString(" "), color = TextPrimary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                         Spacer(Modifier.height(2.dp))
-                        Text("${e.tagType} · ${e.frequency}", color = Accent, fontSize = 13.sp)
+                        Text(stringResource(R.string.dyn_2e658b8e, e.tagType, e.frequency), color = Accent, fontSize = 13.sp)
                         Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(e.timestamp)), color = TextSecondary, fontSize = 12.sp)
                     }
                     IconButton(onClick = {
                         val intent = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, "${e.uidHex} ${e.tagType} ${e.frequency}")
+                            putExtra(Intent.EXTRA_TEXT, context.getString(R.string.dyn_9b92f6ca, e.uidHex, e.tagType, e.frequency))
                         }
                         context.startActivity(Intent.createChooser(intent, context.getString(R.string.idlog_share)))
                     }) { Icon(Icons.Default.Share, contentDescription = null, tint = Accent) }

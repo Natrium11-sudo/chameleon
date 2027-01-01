@@ -143,7 +143,7 @@ fun RecoveryScreen(viewModel: RecoveryViewModel, connected: Boolean, onBack: () 
                             LabeledValue(stringResource(R.string.recovery_result_type), tagTypeLabel(s.card.tagType) + if (s.card.ultralightVersionHex.isNotEmpty()) " EV1" else "")
                             LabeledValue(stringResource(R.string.recovery_result_uid), s.card.uidHex.chunked(2).joinToString(" "), mono = true)
                             LabeledValue(stringResource(R.string.recovery_result_keys), stringResource(R.string.recovery_result_keys_value, s.keysFound, s.totalSlots))
-                            LabeledValue(stringResource(R.string.recovery_result_checked), "${s.keysChecked} / ${s.totalKeys}")
+                            LabeledValue(stringResource(R.string.recovery_result_checked), stringResource(R.string.dyn_5360e9df, s.keysChecked, s.totalKeys))
                         }
                         AppCard {
                             if (s.saved) {

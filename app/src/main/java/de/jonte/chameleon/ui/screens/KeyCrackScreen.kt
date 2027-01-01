@@ -62,8 +62,8 @@ fun KeyCrackScreen(viewModel: KeyCrackViewModel, connected: Boolean, onBack: () 
     ) {
         item {
             Column {
-                BackHeader("Wörterbuch-Prüfung", onBack)
-                Text("Schlüssel aus gewähltem Wörterbuch prüfen.", color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
+                BackHeader(stringResource(R.string.ui_6dc754b555), onBack)
+                Text(stringResource(R.string.ui_194558b146), color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
             }
         }
         if (!connected) item { NoticeCard(stringResource(R.string.not_connected_hint)) }
@@ -76,25 +76,25 @@ fun KeyCrackScreen(viewModel: KeyCrackViewModel, connected: Boolean, onBack: () 
                         value = dicts.firstOrNull { it.id == selectedId }?.name ?: selectedId,
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Wörterbuch") },
+                        label = { Text(stringResource(R.string.ui_d9f5b980e1)) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                         colors = tfColors(),
                         modifier = Modifier.menuAnchor().fillMaxWidth()
                     )
                     ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                         dicts.forEach { d ->
-                            DropdownMenuItem(text = { Text("${d.name} (${d.keys.size})") }, onClick = { selectedId = d.id; expanded = false })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.dyn_687fb9f3, d.name, d.keys.size)) }, onClick = { selectedId = d.id; expanded = false })
                         }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SecondaryButton(text = if (mode == "sectors") "Sektoren" else "Sektoren", onClick = { mode = "sectors" })
-                    SecondaryButton(text = if (mode == "block") "Block" else "Block", onClick = { mode = "block" })
+                    SecondaryButton(text = if (mode == "sectors") stringResource(R.string.ui_b5818065a6) else stringResource(R.string.ui_b5818065a6), onClick = { mode = "sectors" })
+                    SecondaryButton(text = if (mode == "block") stringResource(R.string.ui_82dd2cdf36) else stringResource(R.string.ui_82dd2cdf36), onClick = { mode = "block" })
                 }
                 if (mode == "block") {
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(value = block, onValueChange = { block = it }, label = { Text("Block") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = block, onValueChange = { block = it }, label = { Text(stringResource(R.string.ui_82dd2cdf36)) }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SecondaryButton(text = "Typ A", onClick = { keyType = 'A' })
@@ -103,7 +103,7 @@ fun KeyCrackScreen(viewModel: KeyCrackViewModel, connected: Boolean, onBack: () 
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PrimaryButton(text = "Prüfen", onClick = {
+                    PrimaryButton(text = stringResource(R.string.ui_5af98a0f46), onClick = {
                         if (mode == "sectors") viewModel.crackSectors(selectedId) else viewModel.crackBlock(selectedId, block.toIntOrNull() ?: 4, keyType)
                     }, enabled = connected && selectedId.isNotBlank())
                     SecondaryButton(text = "Stop", onClick = { viewModel.stop() })
@@ -111,10 +111,10 @@ fun KeyCrackScreen(viewModel: KeyCrackViewModel, connected: Boolean, onBack: () 
             }
         }
         if (results.isNotEmpty()) {
-            item { Text("Gefundene Schlüssel", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp) }
+            item { Text(stringResource(R.string.ui_a97b8c9da6), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp) }
             items(results) { r ->
                 AppCard {
-                    Text("${r.sectorOrBlock} ${r.keyType ?: ""}", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text(stringResource(R.string.dyn_3e754a61, r.sectorOrBlock, r.keyType ?: ""), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Text(r.key, color = Accent, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
                 }
             }

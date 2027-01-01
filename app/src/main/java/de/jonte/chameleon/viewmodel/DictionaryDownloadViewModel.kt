@@ -1,5 +1,8 @@
 package de.jonte.chameleon.viewmodel
 
+import de.jonte.chameleon.R
+import de.jonte.chameleon.data.LanguageStore
+
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -57,6 +60,9 @@ class DictionaryDownloadViewModel(
     private val _itemErrors = MutableStateFlow<Map<String, String>>(emptyMap())
     val itemErrors: StateFlow<Map<String, String>> = _itemErrors.asStateFlow()
 
+    private fun t(resId: Int, vararg args: Any): String =
+        LanguageStore.localizedContext(context).getString(resId, *args)
+
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
 
@@ -93,7 +99,7 @@ class DictionaryDownloadViewModel(
                     saveDictionary(item.id, item.name, keys)
                     setItemStatus(item.id, DictionaryItemStatus.DONE)
                     _state.value = DictionaryDownloadState.Running(item.name, 1, 1, 1f)
-                    _state.value = DictionaryDownloadState.Done("„${item.name}“ gespeichert (${keys.size} Schlüssel).")
+                    _state.value = DictionaryDownloadState.Done(t(R.string.vm_dict_saved, item.name, keys.size))
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -144,13 +150,13 @@ class DictionaryDownloadViewModel(
                 reload()
                 val total = list.size
                 _state.value = when {
-                    total == 0 -> DictionaryDownloadState.Failed("Keine Wörterbücher verfügbar.")
+                    total == 0 -> DictionaryDownloadState.Failed(t(R.string.vm_no_dicts_available))
                     saved == 0 -> DictionaryDownloadState.Failed(
-                        "Kein Wörterbuch konnte geladen werden. ${lastError ?: "Bitte Verbindung prüfen."}"
+                        t(R.string.vm_no_dict_loaded, lastError ?: t(R.string.vm_check_connection))
                     )
-                    failedNames.isEmpty() -> DictionaryDownloadState.Done("Alle $total Wörterbücher gespeichert.")
+                    failedNames.isEmpty() -> DictionaryDownloadState.Done(t(R.string.vm_all_dicts_saved, total))
                     else -> DictionaryDownloadState.Done(
-                        "$saved von $total Wörterbüchern gespeichert. Fehlgeschlagen: ${failedNames.joinToString(", ")}"
+                        t(R.string.vm_dicts_saved_partial, saved, total, failedNames.joinToString(", "))
                     )
                 }
             } finally {
@@ -163,7 +169,7 @@ class DictionaryDownloadViewModel(
         if (_busy.value) return
         val trimmed = url.trim()
         if (trimmed.isEmpty()) {
-            _state.value = DictionaryDownloadState.Failed("Bitte eine URL eingeben.")
+            _state.value = DictionaryDownloadState.Failed(t(R.string.vm_check_connection))
             return
         }
         _busy.value = true
@@ -175,11 +181,11 @@ class DictionaryDownloadViewModel(
                         _state.value = DictionaryDownloadState.Running(name, 1, 1, fraction * 0.95f)
                     }
                     saveDictionary(trimmed, name, keys)
-                    _state.value = DictionaryDownloadState.Done("„$name“ gespeichert (${keys.size} Schlüssel).")
+                    _state.value = DictionaryDownloadState.Done(t(R.string.vm_dict_saved, name, keys.size))
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    _state.value = DictionaryDownloadState.Failed("„$name“ konnte nicht geladen werden: ${downloadError(e)}")
+                    _state.value = DictionaryDownloadState.Failed(t(R.string.vm_no_dict_loaded, downloadError(e)))
                 }
             } finally {
                 _busy.value = false
@@ -190,12 +196,12 @@ class DictionaryDownloadViewModel(
     fun importText(text: String, name: String) {
         val keys = parseKeys(text)
         if (keys.isEmpty()) {
-            _state.value = DictionaryDownloadState.Failed("Keine gültigen Schlüssel gefunden.")
+            _state.value = DictionaryDownloadState.Failed(t(R.string.vm_no_valid_keys))
             return
         }
         viewModelScope.launch {
             saveDictionary("import_$name", name, keys)
-            _state.value = DictionaryDownloadState.Done("„$name“ importiert (${keys.size} Schlüssel).")
+            _state.value = DictionaryDownloadState.Done(t(R.string.vm_dict_imported, name, keys.size))
         }
     }
 
@@ -206,7 +212,7 @@ class DictionaryDownloadViewModel(
             reload()
             val item = _items.value.firstOrNull { it.id == dict.id }
             if (item != null) setItemStatus(item.id, null)
-            _state.value = DictionaryDownloadState.Done("„${dict.name}“ gelöscht.")
+            _state.value = DictionaryDownloadState.Done(t(R.string.vm_dict_deleted, dict.name))
         }
     }
 
@@ -277,8 +283,8 @@ class DictionaryDownloadViewModel(
         } else {
             "Der Server hat mit HTTP ${e.code} geantwortet."
         }
-        is EmptyDictionaryException -> "Die Datei enthält keine gültigen Schlüssel."
-        is UnknownHostException -> "Keine Verbindung zum Server. Prüfe die Internetverbindung."
+        is EmptyDictionaryException -> t(R.string.vm_file_no_valid_keys)
+        is UnknownHostException -> t(R.string.vm_no_server_connection)
         is SocketTimeoutException -> "Der Server antwortet nicht. Bitte erneut versuchen."
         is SSLException -> "Die sichere Verbindung zum Server ist fehlgeschlagen."
         is IOException -> "Netzwerkfehler: ${e.message ?: "Verbindung fehlgeschlagen"}"
@@ -307,12 +313,12 @@ class DictionaryDownloadViewModel(
                 }
                 val keys = parseKeys(text)
                 if (keys.isEmpty()) {
-                    onResult("Keine gültigen Schlüssel in der Datei gefunden.")
+                    onResult(t(R.string.vm_no_valid_keys_in_file))
                     return@launch
                 }
                 val name = "Importiert ${System.currentTimeMillis()}"
                 saveDictionary(uri.toString(), name, keys)
-                onResult("$name importiert (${keys.size} Schlüssel).")
+                onResult(t(R.string.vm_name_imported, name, keys.size))
             } catch (e: Exception) {
                 onResult("Import fehlgeschlagen: ${e.message}")
             }

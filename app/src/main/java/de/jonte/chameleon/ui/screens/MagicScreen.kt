@@ -80,12 +80,12 @@ fun MagicScreen(viewModel: LibraryViewModel, connected: Boolean, onBack: () -> U
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                Text("Ausgewählt: $magicType", color = Accent, fontSize = 13.sp)
+                Text(stringResource(R.string.dyn_75e78199, magicType), color = Accent, fontSize = 13.sp)
             }
         }
         item {
             AppCard {
-                Text("Karte wählen", color = TextSecondary, fontSize = 13.sp)
+                Text(stringResource(R.string.ui_3d0f62259e), color = TextSecondary, fontSize = 13.sp)
                 cards.forEachIndexed { i, c ->
                     SecondaryButton(text = c.name.ifBlank { stringResource(R.string.library_no_name) }, onClick = { selected = i }, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp))
                 }

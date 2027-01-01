@@ -150,17 +150,17 @@ object Routes {
 }
 
 @Composable
-fun ChameleonRoot(container: AppContainer, themeMode: de.jonte.chameleon.data.AppThemeMode, onThemeModeChange: (de.jonte.chameleon.data.AppThemeMode) -> Unit) {
+fun ChameleonRoot(container: AppContainer, themeMode: de.jonte.chameleon.data.AppThemeMode, languageMode: de.jonte.chameleon.data.AppLanguage, onThemeModeChange: (de.jonte.chameleon.data.AppThemeMode) -> Unit, onLanguageModeChange: (de.jonte.chameleon.data.AppLanguage) -> Unit) {
     val navController = rememberNavController()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     val deviceVm: DeviceViewModel = viewModel(factory = viewModelFactory {
-        initializer { DeviceViewModel(container.deviceManager, container.errors) }
+        initializer { DeviceViewModel(container.deviceManager, container.errors, container.context) }
     })
     val slotsVm: SlotsViewModel = viewModel(factory = viewModelFactory {
         initializer {
-            SlotsViewModel(container.deviceManager, container.cardStore, container.slotColorStore, container.errors)
+            SlotsViewModel(container.deviceManager, container.cardStore, container.slotColorStore, container.errors, container.context)
         }
     })
     val libraryVm: LibraryViewModel = viewModel(factory = viewModelFactory {
@@ -207,25 +207,25 @@ fun ChameleonRoot(container: AppContainer, themeMode: de.jonte.chameleon.data.Ap
         initializer { TagFormatterViewModel(container.deviceManager, container.errors) }
     })
     val deviceSettingsVm: DeviceSettingsViewModel = viewModel(factory = viewModelFactory {
-        initializer { DeviceSettingsViewModel(container.deviceManager, container.errors) }
+        initializer { DeviceSettingsViewModel(container.deviceManager, container.errors, container.context) }
     })
     val batchReadVm: BatchReadViewModel = viewModel(factory = viewModelFactory {
         initializer { BatchReadViewModel(container.deviceManager, container.cardStore, container.errors) }
     })
     val advancedRecoveryVm: AdvancedRecoveryViewModel = viewModel(factory = viewModelFactory {
-        initializer { AdvancedRecoveryViewModel(container.deviceManager, container.errors) }
+        initializer { AdvancedRecoveryViewModel(container.deviceManager, container.errors, container.context) }
     })
     val dictionaryDownloadVm: DictionaryDownloadViewModel = viewModel(factory = viewModelFactory {
         initializer { DictionaryDownloadViewModel(container.context, container.dictionaryStore) }
     })
     val ultralightCVm: UltralightCViewModel = viewModel(factory = viewModelFactory {
-        initializer { UltralightCViewModel(container.deviceManager, container.errors) }
+        initializer { UltralightCViewModel(container.deviceManager, container.errors, container.context) }
     })
     val sniffVm: SniffViewModel = viewModel(factory = viewModelFactory {
         initializer { SniffViewModel(container.context, container.deviceManager, container.errors) }
     })
     val keyCrackVm: KeyCrackViewModel = viewModel(factory = viewModelFactory {
-        initializer { KeyCrackViewModel(container.deviceManager, container.dictionaryStore, container.keyBankStore, container.errors) }
+        initializer { KeyCrackViewModel(container.deviceManager, container.dictionaryStore, container.keyBankStore, container.errors, container.context) }
     })
     val desfireVm: DesfireViewModel = viewModel(factory = viewModelFactory {
         initializer { DesfireViewModel(container.deviceManager, container.errors) }
@@ -455,7 +455,9 @@ fun ChameleonRoot(container: AppContainer, themeMode: de.jonte.chameleon.data.Ap
             composable(Routes.SETTINGS) {
                 SettingsScreen(
                     themeMode = themeMode,
+                    languageMode = languageMode,
                     onThemeModeChange = onThemeModeChange,
+                    onLanguageModeChange = onLanguageModeChange,
                     slotsViewModel = slotsVm,
                     connected = connected,
                     onOpenDeviceSettings = { navController.navigate(Routes.DEVICE_SETTINGS) },

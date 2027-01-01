@@ -66,7 +66,7 @@ fun HfSniffScreen(viewModel: HfSniffViewModel, connected: Boolean, onBack: () ->
         data?.let { bytes ->
             item {
                 AppCard {
-                    Text("Ergebnis (${bytes.size} Bytes)", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                    Text(stringResource(R.string.dyn_472f3eaf, bytes.size), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                     Spacer(Modifier.height(8.dp))
                     Text(bytes.toHex(spaced = true), color = Accent, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
                 }

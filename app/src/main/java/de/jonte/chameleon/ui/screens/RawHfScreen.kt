@@ -71,7 +71,7 @@ fun RawHfScreen(viewModel: RawHfViewModel, connected: Boolean, onBack: () -> Uni
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(value = timeout, onValueChange = { timeout = it }, label = { Text("Antwort-Timeout (ms)") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                RowToggle("CRC anhängen", appendCrc) { appendCrc = it }
+                RowToggle(stringResource(R.string.ui_3abc9f8de1), appendCrc) { appendCrc = it }
                 RowToggle("Auto-Select", autoSelect) { autoSelect = it }
                 RowToggle("Feld halten", keepField) { keepField = it }
                 RowToggle("Feld aktivieren", activateField) { activateField = it }
@@ -82,7 +82,7 @@ fun RawHfScreen(viewModel: RawHfViewModel, connected: Boolean, onBack: () -> Uni
         response?.let { bytes ->
             item {
                 AppCard {
-                    Text("Antwort (${bytes.size} Bytes)", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                    Text(stringResource(R.string.dyn_f2debb76, bytes.size), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                     Spacer(Modifier.height(8.dp))
                     Text(bytes.toHex(spaced = true), color = Accent, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
                 }

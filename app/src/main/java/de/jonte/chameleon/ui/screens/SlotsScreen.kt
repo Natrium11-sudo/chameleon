@@ -83,7 +83,7 @@ fun SlotsScreen(
                         fontSize = 20.sp
                     )
                     Text(
-                        text = if (batteryPercent != null) "Akku: $batteryPercent %" else "",
+                        text = if (batteryPercent != null) stringResource(R.string.dyn_147435d5, batteryPercent) else "",
                         color = TextSecondary,
                         fontSize = 13.sp
                     )
@@ -94,7 +94,7 @@ fun SlotsScreen(
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = "8 Slots",
+                        text = stringResource(R.string.ui_f4e614df8d),
                         color = Color(0xFF00201A),
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp
@@ -185,13 +185,13 @@ fun SlotsScreen(
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PrimaryButton(
-                    text = "Slots aktivieren",
+                    text = stringResource(R.string.ui_4badb960e2),
                     onClick = { viewModel.enableAll(true) },
                     enabled = connected,
                     modifier = Modifier.weight(1f)
                 )
                 SecondaryButton(
-                    text = "Slots deaktivieren",
+                    text = stringResource(R.string.ui_dea605f723),
                     onClick = { viewModel.enableAll(false) },
                     enabled = connected,
                     modifier = Modifier.weight(1f)
@@ -228,7 +228,7 @@ private fun MToolsSlotCard(
     ) {
         // watermark number
         Text(
-            text = "${slot.index + 1}",
+            text = stringResource(R.string.dyn_42aba25c, slot.index + 1),
             color = TextSecondary.copy(alpha = 0.12f),
             fontSize = 64.sp,
             fontWeight = FontWeight.Bold,

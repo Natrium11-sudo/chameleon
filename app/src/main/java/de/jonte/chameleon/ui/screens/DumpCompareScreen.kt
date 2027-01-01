@@ -87,8 +87,8 @@ fun DumpCompareScreen(viewModel: LibraryViewModel, onBack: () -> Unit) {
             }
             items(diff.changedBlocks) { d ->
                 AppCard {
-                    Text("Block ${"%02X".format(d.blockIndex)}: ${d.changedBytes} Bytes", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                    Text("Offsets: ${d.byteOffsets.joinToString(", ")}", color = TextSecondary, fontSize = 12.sp)
+                    Text(stringResource(R.string.dyn_506cf6f3, "%02X".format(d.blockIndex), d.changedBytes), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text(stringResource(R.string.dyn_8ff84861, d.byteOffsets.joinToString(", ")), color = TextSecondary, fontSize = 12.sp)
                 }
             }
         }

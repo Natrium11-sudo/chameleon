@@ -61,7 +61,7 @@ fun T55xxScreen(viewModel: T55xxViewModel, connected: Boolean, onBack: () -> Uni
         item {
             Column {
                 BackHeader(stringResource(R.string.t55xx_title), onBack)
-                Text("T55xx-Rohblöcke lesen/schreiben", color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
+                Text(stringResource(R.string.ui_201235e4ca), color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
             }
         }
         if (!connected) item { NoticeCard(stringResource(R.string.not_connected_hint)) }
@@ -70,29 +70,29 @@ fun T55xxScreen(viewModel: T55xxViewModel, connected: Boolean, onBack: () -> Uni
         }
         item {
             AppCard {
-                Text("Block-Editor", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Text(stringResource(R.string.ui_05da49c065), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 Spacer(Modifier.height(8.dp))
-                Text("Offizielle Firmware unterstützt nur Schreiben (LF_T55XX_WRITE, 3016). Ein Lesen roher T55xx-Blöcke gibt es in der offiziellen Firmware nicht.", color = TextSecondary, fontSize = 13.sp)
+                Text(stringResource(R.string.ui_9660c7cb59), color = TextSecondary, fontSize = 13.sp)
                 Spacer(Modifier.height(10.dp))
-                OutlinedTextField(value = block, onValueChange = { block = it }, label = { Text("Block (0-7, Page1 0-3)") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = block, onValueChange = { block = it }, label = { Text(stringResource(R.string.ui_b92fa2ea3b)) }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(value = word, onValueChange = { word = it }, label = { Text("Wort (8 Hex-Zeichen)") }, singleLine = true, textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, color = TextPrimary), colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("Neues Passwort (4 Bytes Hex, leer = kein Passwort)") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(stringResource(R.string.ui_2a601870f0)) }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Page 1", color = TextSecondary, fontSize = 14.sp, modifier = Modifier.weight(1f))
                     Switch(checked = page1, onCheckedChange = { page1 = it }, colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF00201A), checkedTrackColor = Accent))
                 }
                 Spacer(Modifier.height(10.dp))
-                PrimaryButton(text = "Block schreiben", onClick = { viewModel.writeBlock(block, word, password, page1) }, enabled = connected && !busy)
+                PrimaryButton(text = stringResource(R.string.ui_790f1f71cd), onClick = { viewModel.writeBlock(block, word, password, page1) }, enabled = connected && !busy)
             }
         }
         item {
             AppCard {
                 Text("Passwort-Cleaner", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 Spacer(Modifier.height(8.dp))
-                Text("Entfernt den Passwortschutz, indem Block 7 auf 0 gesetzt wird (ohne neues Passwort).", color = TextSecondary, fontSize = 13.sp)
+                Text(stringResource(R.string.ui_58857ff293), color = TextSecondary, fontSize = 13.sp)
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(value = currentPassword, onValueChange = { currentPassword = it }, label = { Text("Aktuelles Passwort (optional)") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(10.dp))

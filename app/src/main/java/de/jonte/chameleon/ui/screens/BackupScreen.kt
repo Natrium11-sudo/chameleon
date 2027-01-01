@@ -73,7 +73,7 @@ fun BackupScreen(cardStore: CardStore, dictionaryStore: DictionaryStore, idLogSt
                 val content = Backup.export(cardStore, dictionaryStore, idLogStore)
                 val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                     type = "text/plain"
-                    putExtra(android.content.Intent.EXTRA_SUBJECT, "chameleon-backup.json")
+                    putExtra(android.content.Intent.EXTRA_SUBJECT, context.getString(R.string.ui_90e6956f88))
                     putExtra(android.content.Intent.EXTRA_TEXT, content)
                 }
                 context.startActivity(android.content.Intent.createChooser(intent, context.getString(R.string.io_share)))

@@ -1,5 +1,9 @@
 package de.jonte.chameleon.viewmodel
 
+import android.content.Context
+import de.jonte.chameleon.R
+import de.jonte.chameleon.data.LanguageStore
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.jonte.chameleon.ErrorText
@@ -29,7 +33,8 @@ class KeyCrackViewModel(
     private val deviceManager: DeviceManager,
     private val dictionaryStore: DictionaryStore,
     private val keyBankStore: KeyBankStore,
-    private val errors: ErrorText
+    private val errors: ErrorText,
+    private val context: Context? = null
 ) : ViewModel() {
     private val _state = MutableStateFlow<KeyCrackState>(KeyCrackState.Idle)
     val state: StateFlow<KeyCrackState> = _state.asStateFlow()
@@ -45,19 +50,22 @@ class KeyCrackViewModel(
         _dictionaries.value = listOf(DefaultKeys.builtInDictionary) + dictionaryStore.loadUser()
     }
 
+    private fun t(resId: Int, vararg args: Any): String =
+        context?.let { LanguageStore.localizedContext(it).getString(resId, *args) } ?: ""
+
     fun stop() { job?.cancel(); job = null; _state.value = KeyCrackState.Idle }
 
     fun crackSectors(dictionaryId: String) {
         job?.cancel()
         job = viewModelScope.launch {
-            _state.value = KeyCrackState.Running("Prüfe Sektoren…", 0f)
+            _state.value = KeyCrackState.Running(t(R.string.vm_check_sectors), 0f)
             _results.value = emptyList()
             try {
                 val dict = _dictionaries.value.firstOrNull { it.id == dictionaryId } ?: return@launch
                 val keys = dict.keys.mapNotNull { runCatching { Hex.decode(it) }.getOrNull() }
-                if (keys.isEmpty()) { _state.value = KeyCrackState.Failed("Keine Schlüssel."); return@launch }
+                if (keys.isEmpty()) { _state.value = KeyCrackState.Failed(t(R.string.vm_no_keys)); return@launch }
                 val mask = ByteArray(10) // all sectors
-                _state.value = KeyCrackState.Running("Prüfe ${keys.size} Schlüssel…", 0.2f)
+                _state.value = KeyCrackState.Running(t(R.string.vm_check_n_keys, keys.size), 0.2f)
                 val found = deviceManager.requireClient().mf1CheckKeysOfSectors(mask, keys)
                 val out = mutableListOf<KeyCrackResult>()
                 for ((idx, key) in found) {
@@ -67,7 +75,7 @@ class KeyCrackViewModel(
                     saveKey(key.toHex())
                 }
                 _results.value = out
-                _state.value = KeyCrackState.Done("Gefunden: ${out.size} Schlüssel.")
+                _state.value = KeyCrackState.Done(t(R.string.vm_found_n_keys, out.size))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = KeyCrackState.Failed(errors.of(e))
@@ -80,22 +88,22 @@ class KeyCrackViewModel(
     fun crackBlock(dictionaryId: String, block: Int, keyType: Char) {
         job?.cancel()
         job = viewModelScope.launch {
-            _state.value = KeyCrackState.Running("Prüfe Block $block…", 0f)
+            _state.value = KeyCrackState.Running(t(R.string.vm_check_block, block), 0f)
             _results.value = emptyList()
             try {
                 val dict = _dictionaries.value.firstOrNull { it.id == dictionaryId } ?: return@launch
                 val keys = dict.keys.mapNotNull { runCatching { Hex.decode(it) }.getOrNull() }
-                if (keys.isEmpty()) { _state.value = KeyCrackState.Failed("Keine Schlüssel."); return@launch }
-                _state.value = KeyCrackState.Running("Prüfe ${keys.size} Schlüssel…", 0.2f)
+                if (keys.isEmpty()) { _state.value = KeyCrackState.Failed(t(R.string.vm_no_keys)); return@launch }
+                _state.value = KeyCrackState.Running(t(R.string.vm_check_n_keys, keys.size), 0.2f)
                 val kt = if (keyType == 'A') 0 else 1
                 val found = deviceManager.requireClient().mf1CheckKeysOnBlock(block, kt, keys)
                 if (found != null) {
                     val res = KeyCrackResult("Block $block", keyType, found.toHex())
                     _results.value = listOf(res)
                     saveKey(found.toHex())
-                    _state.value = KeyCrackState.Done("Schlüssel gefunden.")
+                    _state.value = KeyCrackState.Done(t(R.string.vm_key_found))
                 } else {
-                    _state.value = KeyCrackState.Done("Kein Schlüssel gefunden.")
+                    _state.value = KeyCrackState.Done(t(R.string.vm_no_key))
                 }
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)

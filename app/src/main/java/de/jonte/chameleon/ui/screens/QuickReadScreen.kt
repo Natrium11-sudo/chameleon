@@ -57,22 +57,22 @@ fun QuickReadScreen(viewModel: ReadViewModel, connected: Boolean, onBack: () -> 
         if (!connected) item { NoticeCard(stringResource(R.string.not_connected_hint)) }
         item {
             AppCard {
-                Text("Karte lesen, in den aktiven Slot laden und Emulation starten.", color = TextSecondary, fontSize = 13.sp)
+                Text(stringResource(R.string.ui_9fefd1d628), color = TextSecondary, fontSize = 13.sp)
                 Spacer(Modifier.height(10.dp))
                 PrimaryButton(text = "Quick-Read starten", onClick = { viewModel.quickRead() }, enabled = connected && state !is ReadState.Running)
             }
         }
         item {
             when (val s = state) {
-                is ReadState.Running -> NoticeCard(message = "Lese… ${"%.0f".format(s.progress * 100)} %")
-                is ReadState.HfDone -> NoticeCard(message = "Karte gelesen: ${s.result.scan.tagType.name}")
+                is ReadState.Running -> NoticeCard(message = stringResource(R.string.dyn_72fa474e, "%.0f".format(s.progress * 100)))
+                is ReadState.HfDone -> NoticeCard(message = stringResource(R.string.dyn_c75ad166, s.result.scan.tagType.name))
                 is ReadState.Failed -> NoticeCard(message = s.message, isError = true)
-                is ReadState.Cancelled -> NoticeCard(message = "Abgebrochen", isError = true)
+                is ReadState.Cancelled -> NoticeCard(message = stringResource(R.string.ui_4a206f7c63), isError = true)
                 else -> {}
             }
             when (val s = slotWrite) {
-                is de.jonte.chameleon.viewmodel.SlotWriteResult.Running -> NoticeCard(message = "Slot schreiben… ${"%.0f".format(s.progress * 100)} %")
-                is de.jonte.chameleon.viewmodel.SlotWriteResult.Done -> NoticeCard(message = "Slot geschrieben, Emulation aktiv.")
+                is de.jonte.chameleon.viewmodel.SlotWriteResult.Running -> NoticeCard(message = stringResource(R.string.dyn_f38c21d9, "%.0f".format(s.progress * 100)))
+                is de.jonte.chameleon.viewmodel.SlotWriteResult.Done -> NoticeCard(message = stringResource(R.string.ui_3458ba8959))
                 is de.jonte.chameleon.viewmodel.SlotWriteResult.Failed -> NoticeCard(message = s.message, isError = true)
                 else -> {}
             }

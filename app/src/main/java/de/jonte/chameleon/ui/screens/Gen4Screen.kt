@@ -52,7 +52,7 @@ fun Gen4Screen(viewModel: Gen4ViewModel, connected: Boolean, onBack: () -> Unit)
         item {
             Column {
                 BackHeader("Gen4", onBack)
-                Text("Konfiguration über rohe Kommandos (Standardpasswort 00000000).", color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
+                Text(stringResource(R.string.ui_6f1c7d8ae7), color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
             }
         }
         if (!connected) item { NoticeCard(stringResource(R.string.not_connected_hint)) }

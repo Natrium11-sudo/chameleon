@@ -55,7 +55,7 @@ fun SniffScreen(viewModel: SniffViewModel, connected: Boolean, onBack: () -> Uni
         item {
             Column {
                 BackHeader("HF/LF-Sniffing", onBack)
-                Text("Mitschnitte lesbar anzeigen, exportieren.", color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
+                Text(stringResource(R.string.ui_dc5316a859), color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
             }
         }
         if (!connected) item { NoticeCard(stringResource(R.string.not_connected_hint)) }
@@ -75,13 +75,13 @@ fun SniffScreen(viewModel: SniffViewModel, connected: Boolean, onBack: () -> Uni
         data?.let { bytes ->
             item {
                 AppCard {
-                    Text("Rohdaten (${bytes.size} Bytes)", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                    Text(stringResource(R.string.dyn_fcb0b4e0, bytes.size), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                     Spacer(Modifier.height(8.dp))
                     Text(bytes.toHex(spaced = true), color = Accent, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
                     Spacer(Modifier.height(8.dp))
-                    SecondaryButton(text = "Export", onClick = { viewModel.export() })
+                    SecondaryButton(text = stringResource(R.string.ui_f3e4fadb9e), onClick = { viewModel.export() })
                     Spacer(Modifier.height(8.dp))
-                    SecondaryButton(text = "Detailliertes HF-Sniffing", onClick = onOpenHfSniff)
+                    SecondaryButton(text = stringResource(R.string.more_detailed_hf_sniffing), onClick = onOpenHfSniff)
                 }
             }
         }

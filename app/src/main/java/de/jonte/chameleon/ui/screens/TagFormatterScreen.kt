@@ -55,17 +55,17 @@ fun TagFormatterScreen(viewModel: TagFormatterViewModel, connected: Boolean, onB
         if (!connected) item { NoticeCard(stringResource(R.string.not_connected_hint)) }
         item {
             AppCard {
-                Text("Karte löschen und auf Werkszustand mit Schlüssel FFFFFFFFFFFF zurücksetzen.", color = TextSecondary, fontSize = 13.sp)
+                Text(stringResource(R.string.ui_ce43ef3f11), color = TextSecondary, fontSize = 13.sp)
                 Spacer(Modifier.height(10.dp))
                 PrimaryButton(text = "Formatieren", onClick = { viewModel.format() }, enabled = connected && state !is TagFormatState.Running)
             }
         }
         item {
             when (val s = state) {
-                is TagFormatState.Running -> NoticeCard(message = "Formatiere… ${"%.0f".format(s.progress * 100)} %")
+                is TagFormatState.Running -> NoticeCard(message = stringResource(R.string.dyn_a339aad5, "%.0f".format(s.progress * 100)))
                 is TagFormatState.Done -> NoticeCard(message = s.message, actionText = stringResource(R.string.action_ok), onAction = { viewModel.reset() })
                 is TagFormatState.Failed -> NoticeCard(message = s.message, isError = true, actionText = stringResource(R.string.action_ok), onAction = { viewModel.reset() })
-                is TagFormatState.Cancelled -> NoticeCard(message = "Abgebrochen", isError = true, actionText = stringResource(R.string.action_ok), onAction = { viewModel.reset() })
+                is TagFormatState.Cancelled -> NoticeCard(message = stringResource(R.string.ui_4a206f7c63), isError = true, actionText = stringResource(R.string.action_ok), onAction = { viewModel.reset() })
                 else -> {}
             }
         }

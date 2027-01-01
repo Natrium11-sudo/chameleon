@@ -51,7 +51,7 @@ fun DeviceCommandScreen(viewModel: DeviceCommandViewModel, connected: Boolean, o
         item {
             Column {
                 BackHeader(stringResource(R.string.device_command_title), onBack)
-                Text("Numerische Firmware-Kommandos senden und Status/Daten anzeigen.", color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
+                Text(stringResource(R.string.ui_aa3ea9fb5f), color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
             }
         }
         if (!connected) item { NoticeCard(stringResource(R.string.not_connected_hint)) }
@@ -70,9 +70,9 @@ fun DeviceCommandScreen(viewModel: DeviceCommandViewModel, connected: Boolean, o
                 AppCard {
                     Text("Ergebnis", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                     Spacer(Modifier.height(8.dp))
-                    Text("Kommando: ${r.command}", color = TextSecondary, fontSize = 13.sp)
-                    Text("Status: 0x${r.status.toString(16)}", color = TextSecondary, fontSize = 13.sp)
-                    Text("Daten: ${r.data.toHex(spaced = true)}", color = Accent, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                    Text(stringResource(R.string.dyn_dec1b430, r.command), color = TextSecondary, fontSize = 13.sp)
+                    Text(stringResource(R.string.dyn_33485ef7, r.status.toString(16)), color = TextSecondary, fontSize = 13.sp)
+                    Text(stringResource(R.string.dyn_caae9eb7, r.data.toHex(spaced = true)), color = Accent, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
                 }
             }
         }

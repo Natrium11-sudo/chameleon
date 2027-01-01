@@ -122,7 +122,7 @@ internal fun importCardFromUri(context: android.content.Context, uri: Uri): Save
         context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) c.getString(0) else null
         }
-    }.getOrNull() ?: uri.lastPathSegment ?: "import"
+    }.getOrNull() ?: uri.lastPathSegment ?: context.getString(R.string.ui_62fdfbd55d)
     val text = runCatching {
         context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
     }.getOrNull()

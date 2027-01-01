@@ -98,39 +98,39 @@ fun MoreScreen(
     data class Group(val key: String, val title: String, val tools: List<Tool>)
 
     val groups = listOf(
-        Group("cards", "Karten & Dumps", listOf(
+        Group("cards", stringResource(R.string.more_group_cards), listOf(
             Tool(stringResource(R.string.more_hex), stringResource(R.string.more_hex_desc), onOpenHex),
             Tool(stringResource(R.string.more_compare), stringResource(R.string.more_compare_desc), onOpenCompare),
             Tool(stringResource(R.string.more_io), stringResource(R.string.more_io_desc), onOpenIo),
-            Tool("Dump zu Schlüsseln", "Schlüssel aus Dump ziehen", onOpenDumpKeys),
+            Tool(stringResource(R.string.more_dump_to_keys), stringResource(R.string.more_dump_to_keys_desc), onOpenDumpKeys),
             Tool(stringResource(R.string.more_backup), stringResource(R.string.more_backup_desc), onOpenBackup),
             Tool(stringResource(R.string.more_idlog), stringResource(R.string.more_idlog_desc), onOpenIdLog)
         )),
-        Group("keys", "Schlüssel", listOf(
+        Group("keys", stringResource(R.string.more_group_keys), listOf(
             Tool(stringResource(R.string.more_recovery), stringResource(R.string.more_recovery_desc), onOpenRecovery),
-            Tool("Erweiterte Key Recovery", "Mfkey32, Nested, Static Nested, Fudan", onOpenAdvancedRecovery),
-            Tool("Wörterbuch-Prüfung", "Schlüssel aus Wörterbuch prüfen", onOpenKeyCrack),
-            Tool("Schlüssel-Verwaltung", "Public, Private, History", onOpenKeyBank),
-            Tool("Wörterbücher", "Wörterbücher herunterladen und verwalten", onOpenDictionaries)
+            Tool(stringResource(R.string.more_advanced_recovery), stringResource(R.string.more_advanced_recovery_desc), onOpenAdvancedRecovery),
+            Tool(stringResource(R.string.more_dictionary_check), stringResource(R.string.more_dictionary_check_desc), onOpenKeyCrack),
+            Tool(stringResource(R.string.more_key_management), stringResource(R.string.more_key_management_desc), onOpenKeyBank),
+            Tool(stringResource(R.string.more_dictionaries_full), stringResource(R.string.more_dictionaries_full_desc), onOpenDictionaries)
         )),
-        Group("cardtools", "Karten-Tools", listOf(
+        Group("cardtools", stringResource(R.string.more_group_card_tools), listOf(
             Tool(stringResource(R.string.magic_title), stringResource(R.string.magic_subtitle), onOpenMagic),
-            Tool("Tag-Formatter", "Karte löschen und auf Werkzustand setzen", onOpenTagFormatter),
+            Tool(stringResource(R.string.more_tag_formatter), stringResource(R.string.more_tag_formatter_desc), onOpenTagFormatter),
             Tool(stringResource(R.string.t55xx_title), stringResource(R.string.t55xx_subtitle), onOpenT55xx),
-            Tool("Ultralight C", "Auth, Lesen, Schreiben, Schlüssel ändern", onOpenUltralightC),
-            Tool("DESFire", "Anwendungen, Dateien, APDU", onOpenDesfire),
-            Tool("Gen4", "Konfiguration über rohe Kommandos", onOpenGen4),
+            Tool(stringResource(R.string.more_ultralight_c), stringResource(R.string.more_ultralight_c_desc), onOpenUltralightC),
+            Tool(stringResource(R.string.more_desfire), stringResource(R.string.more_desfire_desc), onOpenDesfire),
+            Tool(stringResource(R.string.more_gen4), stringResource(R.string.more_gen4_desc), onOpenGen4),
             Tool(stringResource(R.string.batch_title), stringResource(R.string.batch_hint), onOpenBatchRead),
-            Tool("Quick-Read", "Karte lesen, in Slot laden, Emulation starten", onOpenQuickRead)
+            Tool(stringResource(R.string.more_quick_read), stringResource(R.string.more_quick_read_desc), onOpenQuickRead)
         )),
-        Group("analysis", "Analyse", listOf(
-            Tool("HF/LF-Sniffing", "Mitschnitte aufzeichnen und exportieren", onOpenSniff),
-            Tool(stringResource(R.string.lf_analysis_title), "LF-Feld bzw. ADC-Samples", onOpenLfAnalysis),
-            Tool(stringResource(R.string.raw_hf_title), "Rohe ISO 14443-A-Frames", onOpenRawHf),
-            Tool(stringResource(R.string.device_command_title), "Numerische Firmware-Kommandos", onOpenDeviceCommand)
+        Group("analysis", stringResource(R.string.more_group_analysis), listOf(
+            Tool(stringResource(R.string.more_hf_lf_sniffing), stringResource(R.string.more_hf_lf_sniffing_desc), onOpenSniff),
+            Tool(stringResource(R.string.lf_analysis_title), stringResource(R.string.more_lf_signal_analysis_desc), onOpenLfAnalysis),
+            Tool(stringResource(R.string.raw_hf_title), stringResource(R.string.more_raw_hf_commands_desc), onOpenRawHf),
+            Tool(stringResource(R.string.device_command_title), stringResource(R.string.more_device_commands_desc), onOpenDeviceCommand)
         )),
-        Group("device", "Gerät", listOf(
-            Tool("Geräte-Einstellungen", "Speichern, Werksreset", onOpenDeviceSettings),
+        Group("device", stringResource(R.string.more_group_device), listOf(
+            Tool(stringResource(R.string.more_device_settings), stringResource(R.string.more_device_settings_desc), onOpenDeviceSettings),
             Tool(stringResource(R.string.more_dfu), stringResource(R.string.more_dfu_desc), onOpenDfu),
             Tool(stringResource(R.string.more_about), stringResource(R.string.app_name) + " · " + stringResource(R.string.more_version, de.jonte.chameleon.BuildConfig.VERSION_NAME), { })
         ))
@@ -155,21 +155,21 @@ fun MoreScreen(
         item { ScreenTitle(stringResource(R.string.more_title), stringResource(R.string.more_subtitle)) }
         item {
             AppCard(onClick = onOpenSettings) {
-                Text("Einstellungen", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Text(stringResource(R.string.more_settings), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 Spacer(Modifier.height(4.dp))
-                Text("Design, Slots, Gerät, Über", color = TextSecondary, fontSize = 13.sp)
+                Text(stringResource(R.string.more_settings_desc), color = TextSecondary, fontSize = 13.sp)
             }
         }
         item {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text("Werkzeug suchen") },
+                placeholder = { Text(stringResource(R.string.more_search_hint)) },
                 singleLine = true,
                 trailingIcon = {
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { query = "" }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Löschen", tint = TextSecondary)
+                            Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.more_clear_search), tint = TextSecondary)
                         }
                     }
                 },
@@ -186,7 +186,7 @@ fun MoreScreen(
         if (filteredGroups.isEmpty()) {
             item {
                 AppCard {
-                    Text("Kein Werkzeug gefunden", color = TextSecondary, fontSize = 15.sp)
+                    Text(stringResource(R.string.more_no_tool_found), color = TextSecondary, fontSize = 15.sp)
                 }
             }
         }
@@ -198,7 +198,7 @@ fun MoreScreen(
                 }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(group.title, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, modifier = Modifier.weight(1f))
-                        Text("(${group.tools.size})", color = TextSecondary, fontSize = 13.sp)
+                        Text(stringResource(R.string.dyn_6bac1d67, group.tools.size), color = TextSecondary, fontSize = 13.sp)
                     }
                 }
             }
@@ -366,7 +366,7 @@ fun DfuScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    target.name + (if (target.link == LinkType.BLE) " · BLE" else " · USB"),
+                                    target.name + (if (target.link == LinkType.BLE) " · BLE" else stringResource(R.string.ui_788827ab8a)),
                                     color = TextPrimary,
                                     fontSize = 14.sp,
                                     modifier = Modifier.weight(1f)

@@ -56,9 +56,9 @@ fun BatchReadScreen(viewModel: BatchReadViewModel, connected: Boolean, onBack: (
                 Spacer(Modifier.height(12.dp))
                 when (val s = state) {
                     is BatchReadState.Running -> Text(stringResource(R.string.batch_progress, s.count), color = TextPrimary, fontSize = 14.sp)
-                    is BatchReadState.Done -> Text("Gelesen: ${s.count}", color = TextPrimary, fontSize = 14.sp)
+                    is BatchReadState.Done -> Text(stringResource(R.string.dyn_f6f63601, s.count), color = TextPrimary, fontSize = 14.sp)
                     is BatchReadState.Failed -> Text(s.message, color = TextPrimary, fontSize = 14.sp)
-                    BatchReadState.Cancelled -> Text("Abgebrochen", color = TextPrimary, fontSize = 14.sp)
+                    BatchReadState.Cancelled -> Text(stringResource(R.string.ui_4a206f7c63), color = TextPrimary, fontSize = 14.sp)
                     else -> {}
                 }
                 Spacer(Modifier.height(12.dp))

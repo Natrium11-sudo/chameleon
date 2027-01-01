@@ -78,7 +78,7 @@ fun DeviceSettingsScreen(viewModel: DeviceSettingsViewModel, connected: Boolean,
                 IconButton(onClick = onBack) {
                     Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = TextPrimary)
                 }
-                Text("Geräte-Einstellungen", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(stringResource(R.string.ui_64aaade7a5), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
             }
         }
         if (!connected) item { NoticeCard(stringResource(R.string.not_connected_hint)) }
@@ -113,7 +113,7 @@ fun DeviceSettingsScreen(viewModel: DeviceSettingsViewModel, connected: Boolean,
         }
         item {
             AppCard {
-                Text("Bluetooth", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Text(stringResource(R.string.ui_c3b414887e), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = bleKeyInput,
@@ -166,7 +166,7 @@ fun DeviceSettingsScreen(viewModel: DeviceSettingsViewModel, connected: Boolean,
             AppCard {
                 Text("Einstellungen", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 Spacer(Modifier.height(8.dp))
-                PrimaryButton(text = "Einstellungen speichern", onClick = { viewModel.saveSettings() }, enabled = connected)
+                PrimaryButton(text = stringResource(R.string.ui_fbc6916d08), onClick = { viewModel.saveSettings() }, enabled = connected)
                 Spacer(Modifier.height(8.dp))
                 SecondaryButton(text = "Werksreset", onClick = { viewModel.factoryReset() }, enabled = connected)
                 Spacer(Modifier.height(8.dp))

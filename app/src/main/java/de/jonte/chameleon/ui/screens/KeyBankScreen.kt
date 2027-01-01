@@ -59,7 +59,7 @@ fun KeyBankScreen(viewModel: KeyBankViewModel, onBack: () -> Unit) {
                 IconButton(onClick = onBack) {
                     Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = TextPrimary)
                 }
-                Text("Schlüssel-Verwaltung", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(stringResource(R.string.ui_50fea8234e), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
             }
         }
         item {
@@ -75,14 +75,14 @@ fun KeyBankScreen(viewModel: KeyBankViewModel, onBack: () -> Unit) {
             AppCard {
                 OutlinedTextField(
                     value = input, onValueChange = { input = it },
-                    label = { Text("Schlüssel (12 Hex-Zeichen)") },
+                    label = { Text(stringResource(R.string.ui_5b11c2931f)) },
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, color = TextPrimary),
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent, unfocusedBorderColor = de.jonte.chameleon.ui.glassOutlineColor(), cursorColor = Accent, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
-                PrimaryButton(text = "Hinzufügen", onClick = {
+                PrimaryButton(text = stringResource(R.string.ui_f0d37b9d26), onClick = {
                     when (tab) {
                         0 -> viewModel.addPublic(input)
                         1 -> viewModel.addPrivate(input)
@@ -108,7 +108,7 @@ fun KeyBankScreen(viewModel: KeyBankViewModel, onBack: () -> Unit) {
             }
         }
         item {
-            SecondaryButton(text = "Alle löschen", onClick = {
+            SecondaryButton(text = stringResource(R.string.ui_a85903c24d), onClick = {
                 when (tab) {
                     0 -> viewModel.clearPublic()
                     1 -> viewModel.clearPrivate()
