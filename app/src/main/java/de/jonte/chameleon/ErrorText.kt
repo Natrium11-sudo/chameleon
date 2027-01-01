@@ -8,6 +8,7 @@ import de.jonte.chameleon.protocol.ChameleonTimeoutException
 import de.jonte.chameleon.protocol.CommandFailedException
 import de.jonte.chameleon.protocol.DeviceDisconnectedException
 import de.jonte.chameleon.protocol.DfuException
+import de.jonte.chameleon.protocol.Status
 import de.jonte.chameleon.protocol.UnsupportedCardException
 import de.jonte.chameleon.viewmodel.NoCardException
 import de.jonte.chameleon.viewmodel.NoClassicCardException
@@ -18,7 +19,7 @@ fun errorText(context: Context, error: Throwable): String {
     return when (error) {
         is DeviceDisconnectedException -> context.getString(R.string.error_disconnected)
         is ChameleonTimeoutException -> context.getString(R.string.error_timeout)
-        is CommandFailedException -> context.getString(R.string.error_command_failed, error.status)
+        is CommandFailedException -> commandFailedText(context, error.status)
         is UnsupportedCardException -> context.getString(R.string.error_unsupported_card)
         is CardReadException -> context.getString(R.string.error_card_read)
         is NoCardException -> context.getString(R.string.error_no_card)
@@ -35,4 +36,17 @@ fun errorText(context: Context, error: Throwable): String {
         }
         else -> context.getString(R.string.error_unknown_detail, error.message ?: error.javaClass.simpleName)
     }
+}
+
+/** Translates the device status code into a clear German message. */
+private fun commandFailedText(context: Context, status: Int): String = when (status) {
+    Status.HF_TAG_NO -> context.getString(R.string.error_status_hf_no_tag)
+    Status.LF_TAG_NO_FOUND -> context.getString(R.string.error_status_lf_no_tag)
+    0x02, Status.PAR_ERR -> context.getString(R.string.error_status_bad_param)
+    0x03, 0x04, 0x05, 0x07, 0x08 -> context.getString(R.string.error_status_card_error)
+    0x06 -> context.getString(R.string.error_status_auth_failed)
+    Status.DEVICE_MODE_ERROR -> context.getString(R.string.error_status_wrong_mode)
+    Status.INVALID_CMD -> context.getString(R.string.error_status_unknown_command)
+    Status.NOT_IMPLEMENTED -> context.getString(R.string.error_status_not_supported)
+    else -> context.getString(R.string.error_command_failed, status)
 }

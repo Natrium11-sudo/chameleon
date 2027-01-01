@@ -247,6 +247,14 @@
     <string name="error_disconnected">Die Verbindung zum Gerät ist verloren gegangen. Bitte neu verbinden.</string>
     <string name="error_timeout">Das Gerät antwortet nicht. Bitte erneut versuchen.</string>
     <string name="error_command_failed">Das Gerät hat den Befehl abgelehnt (Status 0x%1$X).</string>
+    <string name="error_status_hf_no_tag">Keine HF-Karte gefunden. Lege die Karte ruhig auf das Chameleon Ultra und versuche es erneut.</string>
+    <string name="error_status_lf_no_tag">Keine LF-Karte gefunden. Lege die Karte ruhig auf das Chameleon Ultra und versuche es erneut.</string>
+    <string name="error_status_bad_param">Das Gerät hat einen ungültigen Parameter abgelehnt. Bitte passe die Eingabe und versuche es erneut.</string>
+    <string name="error_status_card_error">Die Karte hat nicht korrekt geantwortet. Lege sie neu auf und versuche es erneut.</string>
+    <string name="error_status_auth_failed">Die Anmeldung an der Karte ist fehlgeschlagen. Der Schlüssel passt nicht zur Karte.</string>
+    <string name="error_status_wrong_mode">Das Chameleon Ultra ist nicht im Lesemodus. Wechsle in den Lesemodus und versuche es erneut.</string>
+    <string name="error_status_unknown_command">Diese Firmware kennt den Befehl nicht. Prüfe die Firmware-Version des Chameleon Ultra.</string>
+    <string name="error_status_not_supported">Diese Funktion wird von der Firmware nicht unterstützt.</string>
     <string name="error_unsupported_card">Diese Karte wird nicht unterstützt.</string>
     <string name="error_card_read">Die Karte konnte nicht gelesen werden.</string>
     <string name="error_no_card">Keine Karte gefunden. Lege die Karte auf das Gerät und versuche es erneut.</string>

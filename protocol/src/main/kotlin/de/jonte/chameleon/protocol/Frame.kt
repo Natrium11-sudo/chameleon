@@ -1,7 +1,25 @@
 package de.jonte.chameleon.protocol
 
+object Status {
+    const val HF_TAG_OK = 0x00
+    const val HF_TAG_NO = 0x01
+    const val LF_TAG_OK = 0x40
+    const val LF_TAG_NO_FOUND = 0x41
+    const val PAR_ERR = 0x60
+    const val DEVICE_MODE_ERROR = 0x66
+    const val INVALID_CMD = 0x67
+    const val SUCCESS = 0x68
+    const val NOT_IMPLEMENTED = 0x69
+}
+
 data class Response(val command: Int, val status: Int, val data: ByteArray) {
-    val isOk: Boolean get() = status == 0 || status == 0x68
+    /** General commands answer with SUCCESS (0x68), HF commands with HF_TAG_OK (0x00). */
+    val isOk: Boolean get() = status == Status.HF_TAG_OK || status == Status.SUCCESS
+
+    /** LF commands answer with LF_TAG_OK (0x40). */
+    val isLfOk: Boolean get() = status == Status.LF_TAG_OK || isOk
+
+    val isNoTag: Boolean get() = status == Status.HF_TAG_NO || status == Status.LF_TAG_NO_FOUND
 
     override fun equals(other: Any?): Boolean =
         other is Response && command == other.command && status == other.status &&

@@ -365,7 +365,10 @@ class ChameleonClient(
     }
 
     suspend fun scan14A(): HfCardData? {
-        val r = requireOk(send(Cmd.HF14A_SCAN))
+        val r = send(Cmd.HF14A_SCAN)
+        // Status 0x01 (HF_TAG_NO) only means that no card is in the field.
+        if (r.isNoTag) return null
+        requireOk(r)
         val d = r.data
         if (d.isEmpty()) return null
         val uidLen = d[0].toInt() and 0xFF
@@ -379,7 +382,13 @@ class ChameleonClient(
         return HfCardData(uid, atqa, sak, ats)
     }
 
-    suspend fun isMifareClassicPresent(): Boolean = send(Cmd.MF1_IS_SUPPORTED).status == 0
+    suspend fun isMifareClassicPresent(): Boolean {
+        val r = send(Cmd.MF1_IS_SUPPORTED)
+        if (!r.isOk) return false
+        // Firmware sends one byte: 0x01 when the tag is a MIFARE Classic. Older builds send no payload.
+        if (r.data.isEmpty()) return true
+        return (r.data[0].toInt() and 0xFF) != 0
+    }
 
     /** 0 = static, 1 = weak, 2 = hard, -1 = unknown. */
     suspend fun getNtLevel(): Int {
@@ -526,7 +535,11 @@ class ChameleonClient(
 
     suspend fun scanLfCommand(cmd: Int): ByteArray? {
         val r = send(cmd, timeoutMs = 4000)
-        if (!r.isOk || r.data.isEmpty()) return null
+        // 0x41 (LF_TAG_NO_FOUND) / 0x01 mean no card. Unknown or unimplemented LF protocol: try the next one.
+        if (r.isNoTag) return null
+        if (r.status == Status.INVALID_CMD || r.status == Status.NOT_IMPLEMENTED) return null
+        if (!r.isLfOk) throw CommandFailedException(cmd, r.status)
+        if (r.data.isEmpty()) return null
         return r.data
     }
 
@@ -555,7 +568,8 @@ class ChameleonClient(
     suspend fun lfSniff(timeoutMs: Int): ByteArray {
         val ms = timeoutMs.coerceIn(1, 10000)
         val payload = byteArrayOf(((ms shr 8) and 0xFF).toByte(), (ms and 0xFF).toByte())
-        val r = requireOk(send(Cmd.LF_SNIFF, payload, timeoutMs = (ms / 1000) + 3000L))
+        val r = send(Cmd.LF_SNIFF, payload, timeoutMs = (ms / 1000) + 3000L)
+        if (!r.isLfOk) throw CommandFailedException(Cmd.LF_SNIFF, r.status)
         return r.data
     }
 

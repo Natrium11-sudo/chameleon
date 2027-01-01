@@ -43,11 +43,11 @@ class CardReader(private val client: ChameleonClient) {
             return HfScanInfo(card, type, ev1, ntLevel, keyCheckBatchSupported = batch)
         }
 
-        // Ultralight / NTAG family
+        // Ultralight / NTAG family. Raw commands fail on non-Ultralight cards, so treat errors as empty.
         var version = ByteArray(0)
         var signature = ByteArray(0)
         var type = TagType.UNKNOWN
-        version = client.send14ARaw(byteArrayOf(0x60))
+        version = rawOrEmpty(byteArrayOf(0x60))
         if (version.isNotEmpty()) {
             type = ultralightTypeFromVersion(version)
             if (type == TagType.ULTRALIGHT && version.size == 8) {
@@ -55,18 +55,13 @@ class CardReader(private val client: ChameleonClient) {
                 type = TagType.UNKNOWN
             }
             if (version.size == 8) {
-                val sig = client.send14ARaw(byteArrayOf(0x3C, 0x00))
+                val sig = rawOrEmpty(byteArrayOf(0x3C, 0x00))
                 signature = if (sig.size == 32 && sig.any { it.toInt() != 0 }) sig else ByteArray(0)
             }
         }
         if (type == TagType.UNKNOWN) {
-            val ulc = try {
-                val resp = client.send14ARaw(byteArrayOf(0x1A, 0x00))
-                resp.size >= 9 && (resp[0].toInt() and 0xFF) == 0xAF
-            } catch (e: ChameleonException) {
-                false
-            }
-            if (ulc) type = TagType.ULTRALIGHT_C
+            val resp = rawOrEmpty(byteArrayOf(0x1A, 0x00))
+            if (resp.size >= 9 && (resp[0].toInt() and 0xFF) == 0xAF) type = TagType.ULTRALIGHT_C
         }
         if (type == TagType.UNKNOWN) {
             type = probeUltralightType()
@@ -93,9 +88,19 @@ class CardReader(private val client: ChameleonClient) {
         }
     }
 
+    private suspend fun rawOrEmpty(data: ByteArray): ByteArray {
+        return try {
+            client.send14ARaw(data)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: ChameleonException) {
+            ByteArray(0)
+        }
+    }
+
     private suspend fun probeUltralightType(): TagType {
         suspend fun readable(page: Int): Boolean {
-            val r = client.send14ARaw(byteArrayOf(0x30, page.toByte()), checkResponseCrc = false)
+            val r = rawOrEmpty(byteArrayOf(0x30, page.toByte()))
             return r.size >= 4
         }
         if (!readable(15)) return TagType.UNKNOWN
@@ -183,11 +188,7 @@ class CardReader(private val client: ChameleonClient) {
             var any = false
             for (page in 0 until pages) {
                 coroutineContext.ensureActive()
-                val r = try {
-                    client.send14ARaw(byteArrayOf(0x30, page.toByte()))
-                } catch (e: CommandFailedException) {
-                    ByteArray(0)
-                }
+                val r = rawOrEmpty(byteArrayOf(0x30, page.toByte()))
                 if (r.size >= 4) {
                     list[page] = Hex.encode(r.copyOfRange(0, 4))
                     any = true

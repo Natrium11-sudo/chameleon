@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,14 +15,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,30 +26,40 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.jonte.chameleon.R
-import de.jonte.chameleon.protocol.KeyDictionary
+import de.jonte.chameleon.data.AppThemeMode
 import de.jonte.chameleon.ui.Accent
 import de.jonte.chameleon.ui.AppCard
+import de.jonte.chameleon.ui.Danger
+import de.jonte.chameleon.ui.LocalAppThemeMode
 import de.jonte.chameleon.ui.NoticeCard
 import de.jonte.chameleon.ui.PrimaryButton
 import de.jonte.chameleon.ui.SecondaryButton
+import de.jonte.chameleon.ui.SectionLabel
+import de.jonte.chameleon.ui.Surface1
+import de.jonte.chameleon.ui.Surface2
 import de.jonte.chameleon.ui.TextPrimary
 import de.jonte.chameleon.ui.TextSecondary
+import de.jonte.chameleon.ui.glassOutlineColor
 import de.jonte.chameleon.viewmodel.DictionaryDownloadState
 import de.jonte.chameleon.viewmodel.DictionaryDownloadViewModel
+import de.jonte.chameleon.viewmodel.DictionaryItemStatus
 
 @Composable
 fun DictionaryDownloadScreen(viewModel: DictionaryDownloadViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val items = viewModel.items.collectAsStateWithLifecycle().value
     val downloaded = viewModel.downloaded.collectAsStateWithLifecycle().value
+    val itemStatus by viewModel.itemStatus.collectAsStateWithLifecycle()
+    val itemErrors by viewModel.itemErrors.collectAsStateWithLifecycle()
+    val busy by viewModel.busy.collectAsStateWithLifecycle()
     var showLinkDialog by remember { mutableStateOf(false) }
     var linkUrl by remember { mutableStateOf("") }
     var linkName by remember { mutableStateOf("") }
@@ -67,73 +74,196 @@ fun DictionaryDownloadScreen(viewModel: DictionaryDownloadViewModel, onBack: () 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 48.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = TextPrimary)
-                }
-                Text("Wörterbücher", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
+            Column {
+                BackHeader(stringResource(R.string.dictionaries_title), onBack)
+                Text(
+                    "Schlüssellisten für die MIFARE-Classic-Wiederherstellung laden und verwalten.",
+                    color = TextSecondary,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(start = 4.dp)
+                )
             }
         }
-        if (state is DictionaryDownloadState.Running) {
-            val r = state as DictionaryDownloadState.Running
+
+        when (val s = state) {
+            is DictionaryDownloadState.Running -> item {
+                AppCard(highlighted = true) {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(
+                            s.name,
+                            color = TextPrimary,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text("${s.index} / ${s.total}", color = TextSecondary, fontSize = 12.sp)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    LinearProgressIndicator(
+                        progress = { s.progress.coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth().height(8.dp),
+                        color = Accent,
+                        trackColor = de.jonte.chameleon.ui.Surface3
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text("Wird heruntergeladen…", color = TextSecondary, fontSize = 12.sp)
+                }
+            }
+            is DictionaryDownloadState.Done -> item {
+                NoticeCard(
+                    message = s.message,
+                    actionText = stringResource(R.string.action_ok),
+                    onAction = { viewModel.reset() }
+                )
+            }
+            is DictionaryDownloadState.Failed -> item {
+                NoticeCard(
+                    message = s.message,
+                    isError = true,
+                    actionText = stringResource(R.string.action_ok),
+                    onAction = { viewModel.reset() }
+                )
+            }
+            DictionaryDownloadState.Idle -> {}
+        }
+        message?.let { msg ->
+            item {
+                NoticeCard(
+                    message = msg,
+                    actionText = stringResource(R.string.action_ok),
+                    onAction = { message = null }
+                )
+            }
+        }
+
+        item {
+            AppCard {
+                Text("Wörterbücher laden", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Lädt alle verfügbaren Schlüssellisten von Proxmark3 und Flipper Zero. Du kannst auch eine eigene Datei oder einen Link importieren.",
+                    color = TextSecondary,
+                    fontSize = 13.sp
+                )
+                Spacer(Modifier.height(14.dp))
+                PrimaryButton(
+                    text = "Alle herunterladen",
+                    onClick = { viewModel.downloadAll() },
+                    enabled = !busy
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.weight(1f)) {
+                        SecondaryButton(
+                            text = "Link importieren",
+                            onClick = { showLinkDialog = true },
+                            enabled = !busy
+                        )
+                    }
+                    Box(Modifier.weight(1f)) {
+                        SecondaryButton(
+                            text = "Datei importieren",
+                            onClick = { picker.launch(arrayOf("*/*")) },
+                            enabled = !busy
+                        )
+                    }
+                }
+            }
+        }
+
+        item { SectionLabel("Verfügbare Wörterbücher (${items.size})") }
+
+        items(items, key = { it.id }) { item ->
+            val status = itemStatus[item.id]
+            val savedCount = downloaded.firstOrNull { it.id == item.id }?.keys?.size
+            AppCard {
+                Text(item.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    item.url,
+                    color = TextSecondary,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(8.dp))
+                when (status) {
+                    DictionaryItemStatus.LOADING -> {
+                        Text("Wird geladen…", color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    }
+                    DictionaryItemStatus.DONE -> {
+                        Text(
+                            if (savedCount != null) "Gespeichert · $savedCount Schlüssel" else "Gespeichert",
+                            color = Accent,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                    DictionaryItemStatus.FAILED -> {
+                        Text(
+                            "Fehlgeschlagen: ${itemErrors[item.id] ?: "Download fehlgeschlagen."}",
+                            color = Danger,
+                            fontSize = 12.sp
+                        )
+                    }
+                    null -> {
+                        Text(
+                            if (savedCount != null) "Geladen · $savedCount Schlüssel" else "Noch nicht geladen",
+                            color = TextSecondary,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                SecondaryButton(
+                    text = if (savedCount != null) "Erneut laden" else "Herunterladen",
+                    onClick = { viewModel.downloadOne(item) },
+                    enabled = !busy
+                )
+            }
+        }
+
+        item { SectionLabel("Heruntergeladen (${downloaded.size})") }
+
+        if (downloaded.isEmpty()) {
             item {
                 AppCard {
-                    Text(r.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                    Spacer(Modifier.height(6.dp))
-                    LinearProgressIndicator(progress = { r.progress }, modifier = Modifier.fillMaxWidth())
+                    Text("Noch keine Wörterbücher heruntergeladen.", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Spacer(Modifier.height(4.dp))
-                    Text("${r.index}/${r.total}", color = TextSecondary, fontSize = 12.sp)
+                    Text(
+                        "Tippe oben auf „Alle herunterladen“ oder importiere eine Datei bzw. einen Link.",
+                        color = TextSecondary,
+                        fontSize = 13.sp
+                    )
                 }
             }
-        }
-        (state as? DictionaryDownloadState.Done)?.let { d ->
-            item { NoticeCard(d.message) }
-        }
-        (state as? DictionaryDownloadState.Failed)?.let { f ->
-            item { NoticeCard(f.message, isError = true) }
-        }
-        message?.let { item { NoticeCard(it) } }
-
-        item {
-            AppCard {
-                Text("Herunterladen", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PrimaryButton(text = "Alle herunterladen", onClick = { viewModel.downloadAll() })
-                    SecondaryButton(text = "Link importieren", onClick = { showLinkDialog = true })
-                    SecondaryButton(text = "Datei importieren", onClick = { picker.launch(arrayOf("*/*")) })
-                }
-            }
-        }
-
-        items(items) { item ->
-            AppCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(item.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                        Text(item.url, color = TextSecondary, fontSize = 11.sp)
+        } else {
+            items(downloaded, key = { it.id }) { dict ->
+                AppCard {
+                    Text(dict.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Spacer(Modifier.height(2.dp))
+                    Text("${dict.keys.size} Schlüssel", color = TextSecondary, fontSize = 12.sp)
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.weight(1f)) {
+                            SecondaryButton(
+                                text = "Export",
+                                onClick = { message = viewModel.exportDictionary(dict) }
+                            )
+                        }
+                        Box(Modifier.weight(1f)) {
+                            SecondaryButton(
+                                text = "Löschen",
+                                onClick = { viewModel.deleteDictionary(dict) },
+                                tint = Danger
+                            )
+                        }
                     }
-                    SecondaryButton(text = "Download", onClick = { viewModel.downloadOne(item) })
-                }
-            }
-        }
-
-        item {
-            Text("Heruntergeladen", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-        }
-        items(downloaded) { dict ->
-            AppCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(dict.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                        Text("${dict.keys.size} Schlüssel", color = TextSecondary, fontSize = 12.sp)
-                    }
-                    SecondaryButton(text = "Export", onClick = { message = viewModel.exportDictionary(dict) })
-                    Spacer(Modifier.height(0.dp))
-                    SecondaryButton(text = "Löschen", onClick = { viewModel.deleteDictionary(dict) })
                 }
             }
         }
@@ -142,22 +272,59 @@ fun DictionaryDownloadScreen(viewModel: DictionaryDownloadViewModel, onBack: () 
     if (showLinkDialog) {
         AlertDialog(
             onDismissRequest = { showLinkDialog = false },
-            containerColor = if (de.jonte.chameleon.ui.LocalAppThemeMode.current == de.jonte.chameleon.data.AppThemeMode.LIQUID_GLASS) de.jonte.chameleon.ui.Surface1.copy(alpha = 0.55f) else de.jonte.chameleon.ui.Surface2,
-            title = { Text("Link importieren") },
+            containerColor = if (LocalAppThemeMode.current == AppThemeMode.LIQUID_GLASS) Surface1.copy(alpha = 0.55f) else Surface2,
+            title = { Text("Link importieren", color = TextPrimary) },
             text = {
                 Column {
-                    OutlinedTextField(value = linkName, onValueChange = { linkName = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
+                    Text(
+                        "Lade eine Wörterbuch-Datei direkt von einer HTTPS-Adresse.",
+                        color = TextSecondary,
+                        fontSize = 13.sp
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = linkName,
+                        onValueChange = { linkName = it },
+                        label = { Text("Name") },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Accent,
+                            unfocusedBorderColor = glassOutlineColor(),
+                            cursorColor = Accent,
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(value = linkUrl, onValueChange = { linkUrl = it }, label = { Text("URL") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(
+                        value = linkUrl,
+                        onValueChange = { linkUrl = it },
+                        label = { Text("URL") },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Accent,
+                            unfocusedBorderColor = glassOutlineColor(),
+                            cursorColor = Accent,
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    viewModel.downloadUrl(linkUrl, linkName.ifBlank { "Importiert" })
-                    showLinkDialog = false
-                }) { Text("Importieren") }
+                TextButton(
+                    enabled = linkUrl.isNotBlank() && !busy,
+                    onClick = {
+                        viewModel.downloadUrl(linkUrl, linkName.ifBlank { "Importiert" })
+                        showLinkDialog = false
+                        linkUrl = ""
+                        linkName = ""
+                    }
+                ) { Text("Importieren", color = if (linkUrl.isNotBlank() && !busy) Accent else TextSecondary) }
             },
-            dismissButton = { TextButton(onClick = { showLinkDialog = false }) { Text(stringResource(R.string.action_cancel)) } }
+            dismissButton = { TextButton(onClick = { showLinkDialog = false }) { Text(stringResource(R.string.action_cancel), color = TextSecondary) } }
         )
     }
 }

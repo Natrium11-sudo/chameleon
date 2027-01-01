@@ -6,15 +6,21 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.jonte.chameleon.data.DictionaryStore
 import de.jonte.chameleon.protocol.KeyDictionary
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
 
 data class DictionaryDownloadItem(
     val id: String,
@@ -22,6 +28,8 @@ data class DictionaryDownloadItem(
     val url: String,
     val keyLength: Int
 )
+
+enum class DictionaryItemStatus { LOADING, DONE, FAILED }
 
 sealed interface DictionaryDownloadState {
     data object Idle : DictionaryDownloadState
@@ -43,50 +51,138 @@ class DictionaryDownloadViewModel(
     private val _downloaded = MutableStateFlow<List<KeyDictionary>>(emptyList())
     val downloaded: StateFlow<List<KeyDictionary>> = _downloaded.asStateFlow()
 
+    private val _itemStatus = MutableStateFlow<Map<String, DictionaryItemStatus>>(emptyMap())
+    val itemStatus: StateFlow<Map<String, DictionaryItemStatus>> = _itemStatus.asStateFlow()
+
+    private val _itemErrors = MutableStateFlow<Map<String, String>>(emptyMap())
+    val itemErrors: StateFlow<Map<String, String>> = _itemErrors.asStateFlow()
+
+    private val _busy = MutableStateFlow(false)
+    val busy: StateFlow<Boolean> = _busy.asStateFlow()
+
     init { reload() }
 
     fun reload() {
         _downloaded.value = store.loadUser()
     }
 
+    private fun setItemStatus(id: String, status: DictionaryItemStatus?, error: String? = null) {
+        _itemStatus.value = if (status == null) {
+            _itemStatus.value - id
+        } else {
+            _itemStatus.value + (id to status)
+        }
+        _itemErrors.value = if (error == null) {
+            _itemErrors.value - id
+        } else {
+            _itemErrors.value + (id to error)
+        }
+    }
+
     fun downloadOne(item: DictionaryDownloadItem) {
+        if (_busy.value) return
+        _busy.value = true
         viewModelScope.launch {
-            _state.value = DictionaryDownloadState.Running(item.name, 0, 1, 0f)
             try {
-                val keys = downloadKeys(item.url)
-                saveDictionary(item.id, item.name, keys)
-                _state.value = DictionaryDownloadState.Done("„${item.name}“ gespeichert (${keys.size} Schlüssel).")
-            } catch (e: Exception) {
-                _state.value = DictionaryDownloadState.Failed(e.message ?: "Download fehlgeschlagen.")
+                _state.value = DictionaryDownloadState.Running(item.name, 1, 1, 0f)
+                setItemStatus(item.id, DictionaryItemStatus.LOADING)
+                try {
+                    val keys = fetchKeys(item.url) { fraction ->
+                        _state.value = DictionaryDownloadState.Running(item.name, 1, 1, fraction * 0.95f)
+                    }
+                    saveDictionary(item.id, item.name, keys)
+                    setItemStatus(item.id, DictionaryItemStatus.DONE)
+                    _state.value = DictionaryDownloadState.Running(item.name, 1, 1, 1f)
+                    _state.value = DictionaryDownloadState.Done("„${item.name}“ gespeichert (${keys.size} Schlüssel).")
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    val msg = downloadError(e)
+                    setItemStatus(item.id, DictionaryItemStatus.FAILED, msg)
+                    _state.value = DictionaryDownloadState.Failed("„${item.name}“ konnte nicht geladen werden: $msg")
+                }
+            } finally {
+                _busy.value = false
             }
         }
     }
 
     fun downloadAll() {
+        if (_busy.value) return
+        _busy.value = true
         viewModelScope.launch {
-            val list = _items.value
-            for ((i, item) in list.withIndex()) {
-                _state.value = DictionaryDownloadState.Running(item.name, i + 1, list.size, i.toFloat() / list.size)
-                try {
-                    val keys = downloadKeys(item.url)
-                    saveDictionary(item.id, item.name, keys)
-                } catch (_: Exception) {
+            try {
+                val list = _items.value
+                _itemStatus.value = emptyMap()
+                _itemErrors.value = emptyMap()
+                var saved = 0
+                var lastError: String? = null
+                val failedNames = ArrayList<String>()
+                for ((i, item) in list.withIndex()) {
+                    if (list.isEmpty()) break
+                    val base = i.toFloat() / list.size
+                    _state.value = DictionaryDownloadState.Running(item.name, i + 1, list.size, base)
+                    setItemStatus(item.id, DictionaryItemStatus.LOADING)
+                    try {
+                        val keys = fetchKeys(item.url) { fraction ->
+                            val progress = base + (fraction * 0.95f / list.size)
+                            _state.value = DictionaryDownloadState.Running(item.name, i + 1, list.size, progress)
+                        }
+                        saveDictionary(item.id, item.name, keys)
+                        setItemStatus(item.id, DictionaryItemStatus.DONE)
+                        saved++
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        val msg = downloadError(e)
+                        lastError = msg
+                        setItemStatus(item.id, DictionaryItemStatus.FAILED, msg)
+                        failedNames.add(item.name)
+                    }
+                    _state.value = DictionaryDownloadState.Running(item.name, i + 1, list.size, (i + 1).toFloat() / list.size)
                 }
+                reload()
+                val total = list.size
+                _state.value = when {
+                    total == 0 -> DictionaryDownloadState.Failed("Keine Wörterbücher verfügbar.")
+                    saved == 0 -> DictionaryDownloadState.Failed(
+                        "Kein Wörterbuch konnte geladen werden. ${lastError ?: "Bitte Verbindung prüfen."}"
+                    )
+                    failedNames.isEmpty() -> DictionaryDownloadState.Done("Alle $total Wörterbücher gespeichert.")
+                    else -> DictionaryDownloadState.Done(
+                        "$saved von $total Wörterbüchern gespeichert. Fehlgeschlagen: ${failedNames.joinToString(", ")}"
+                    )
+                }
+            } finally {
+                _busy.value = false
             }
-            _state.value = DictionaryDownloadState.Done("Download abgeschlossen.")
-            reload()
         }
     }
 
     fun downloadUrl(url: String, name: String) {
+        if (_busy.value) return
+        val trimmed = url.trim()
+        if (trimmed.isEmpty()) {
+            _state.value = DictionaryDownloadState.Failed("Bitte eine URL eingeben.")
+            return
+        }
+        _busy.value = true
         viewModelScope.launch {
-            _state.value = DictionaryDownloadState.Running(name, 0, 1, 0f)
             try {
-                val keys = downloadKeys(url)
-                saveDictionary(url, name, keys)
-                _state.value = DictionaryDownloadState.Done("„$name“ gespeichert (${keys.size} Schlüssel).")
-            } catch (e: Exception) {
-                _state.value = DictionaryDownloadState.Failed(e.message ?: "Download fehlgeschlagen.")
+                _state.value = DictionaryDownloadState.Running(name, 1, 1, 0f)
+                try {
+                    val keys = fetchKeys(trimmed) { fraction ->
+                        _state.value = DictionaryDownloadState.Running(name, 1, 1, fraction * 0.95f)
+                    }
+                    saveDictionary(trimmed, name, keys)
+                    _state.value = DictionaryDownloadState.Done("„$name“ gespeichert (${keys.size} Schlüssel).")
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _state.value = DictionaryDownloadState.Failed("„$name“ konnte nicht geladen werden: ${downloadError(e)}")
+                }
+            } finally {
+                _busy.value = false
             }
         }
     }
@@ -108,6 +204,8 @@ class DictionaryDownloadViewModel(
             val list = store.loadUser().filterNot { it.id == dict.id }
             store.saveUser(list)
             reload()
+            val item = _items.value.firstOrNull { it.id == dict.id }
+            if (item != null) setItemStatus(item.id, null)
             _state.value = DictionaryDownloadState.Done("„${dict.name}“ gelöscht.")
         }
     }
@@ -134,16 +232,57 @@ class DictionaryDownloadViewModel(
         reload()
     }
 
-    private suspend fun downloadKeys(url: String): List<String> {
+    private class HttpStatusException(val code: Int) : Exception("HTTP $code")
+    private class EmptyDictionaryException : Exception("empty")
+
+    private suspend fun fetchKeys(url: String, onProgress: (Float) -> Unit = {}): List<String> {
         return withContext(Dispatchers.IO) {
             val conn = URL(url).openConnection() as HttpURLConnection
-            conn.connectTimeout = 15000
-            conn.readTimeout = 30000
-            conn.inputStream.use { stream ->
-                val text = stream.bufferedReader().readText()
-                parseKeys(text)
+            try {
+                conn.connectTimeout = 15000
+                conn.readTimeout = 60000
+                conn.instanceFollowRedirects = true
+                conn.setRequestProperty("User-Agent", "ChameleonAndroid")
+                conn.setRequestProperty("Accept", "*/*")
+                val code = conn.responseCode
+                if (code !in 200..299) throw HttpStatusException(code)
+                val total = conn.contentLengthLong
+                val out = ByteArrayOutputStream()
+                conn.inputStream.use { input ->
+                    val buf = ByteArray(16 * 1024)
+                    var readTotal = 0L
+                    while (true) {
+                        val r = input.read(buf)
+                        if (r < 0) break
+                        out.write(buf, 0, r)
+                        readTotal += r
+                        if (total > 0) {
+                            val fraction = (readTotal.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                            onProgress(fraction)
+                        }
+                    }
+                }
+                val keys = parseKeys(out.toString("UTF-8"))
+                if (keys.isEmpty()) throw EmptyDictionaryException()
+                keys
+            } finally {
+                conn.disconnect()
             }
         }
+    }
+
+    private fun downloadError(e: Exception): String = when (e) {
+        is HttpStatusException -> if (e.code == 404) {
+            "Die Datei wurde auf dem Server nicht gefunden (HTTP 404)."
+        } else {
+            "Der Server hat mit HTTP ${e.code} geantwortet."
+        }
+        is EmptyDictionaryException -> "Die Datei enthält keine gültigen Schlüssel."
+        is UnknownHostException -> "Keine Verbindung zum Server. Prüfe die Internetverbindung."
+        is SocketTimeoutException -> "Der Server antwortet nicht. Bitte erneut versuchen."
+        is SSLException -> "Die sichere Verbindung zum Server ist fehlgeschlagen."
+        is IOException -> "Netzwerkfehler: ${e.message ?: "Verbindung fehlgeschlagen"}"
+        else -> e.message ?: "Download fehlgeschlagen."
     }
 
     private fun parseKeys(text: String): List<String> {
@@ -155,7 +294,7 @@ class DictionaryDownloadViewModel(
             if (line.isEmpty()) continue
             val token = line.split(Regex("\\s+")).firstOrNull()?.uppercase() ?: continue
             val cleaned = token.removePrefix("0X")
-            if ((cleaned.length == 12 || cleaned.length == 8) && cleaned.all { it in "0123456789ABCDEF" }) out.add(cleaned)
+            if (cleaned.length in VALID_KEY_LENGTHS && cleaned.all { it in "0123456789ABCDEF" }) out.add(cleaned)
         }
         return out.toList()
     }
@@ -168,7 +307,7 @@ class DictionaryDownloadViewModel(
                 }
                 val keys = parseKeys(text)
                 if (keys.isEmpty()) {
-                    onResult("Keine gültigen Schlüssel gefunden.")
+                    onResult("Keine gültigen Schlüssel in der Datei gefunden.")
                     return@launch
                 }
                 val name = "Importiert ${System.currentTimeMillis()}"
@@ -183,6 +322,8 @@ class DictionaryDownloadViewModel(
     fun reset() { _state.value = DictionaryDownloadState.Idle }
 
     companion object {
+        private val VALID_KEY_LENGTHS = setOf(8, 12, 16, 24, 32, 48)
+
         val defaultItems = listOf(
             DictionaryDownloadItem("pm3_mfc_default", "Proxmark3 MIFARE Classic", "https://raw.githubusercontent.com/RfidResearchGroup/proxmark3/refs/heads/master/client/dictionaries/mfc_default_keys.dic", 12),
             DictionaryDownloadItem("pm3_t55xx_default", "Proxmark3 T55xx", "https://raw.githubusercontent.com/RfidResearchGroup/proxmark3/refs/heads/master/client/dictionaries/t55xx_default_pwds.dic", 8),

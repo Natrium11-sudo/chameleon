@@ -254,6 +254,61 @@ class CardFlowTest {
     }
 
     @Test
+    fun hfScanStatusNoTagReturnsNullInsteadOfError() = runTest {
+        val device = FakeDevice { cmd, _ ->
+            when (cmd) {
+                Cmd.GET_DEVICE_MODE -> ok(cmd, byteArrayOf(1))
+                Cmd.HF14A_SCAN -> Response(cmd, Status.HF_TAG_NO, ByteArray(0))
+                else -> Response(cmd, 0x40, ByteArray(0))
+            }
+        }
+        assertNull(CardReader(device.client()).scanHf())
+    }
+
+    @Test
+    fun lfScanAcceptsLfTagOkStatusAndNoTagStatus() = runTest {
+        val uid = byteArrayOf(0x11, 0x22, 0x33, 0x44, 0x55)
+        val device = FakeDevice { cmd, _ ->
+            when (cmd) {
+                Cmd.GET_DEVICE_MODE -> ok(cmd, byteArrayOf(1))
+                Cmd.EM410X_SCAN -> Response(cmd, Status.LF_TAG_OK, byteArrayOf(0x00, 0x64) + uid)
+                else -> Response(cmd, Status.LF_TAG_NO_FOUND, ByteArray(0))
+            }
+        }
+        val card = CardReader(device.client()).scanLf()
+        assertNotNull(card)
+        assertEquals(TagType.EM410X, card!!.tagType)
+        assertEquals(Hex.encode(uid), card.uidHex)
+
+        val empty = FakeDevice { cmd, _ ->
+            when (cmd) {
+                Cmd.GET_DEVICE_MODE -> ok(cmd, byteArrayOf(1))
+                Cmd.EM410X_SCAN -> Response(cmd, Status.LF_TAG_NO_FOUND, ByteArray(0))
+                else -> Response(cmd, Status.LF_TAG_NO_FOUND, ByteArray(0))
+            }
+        }
+        assertNull(CardReader(empty.client()).scanLf())
+    }
+
+    @Test
+    fun mifareDetectBoolFalseIsNotClassic() = runTest {
+        val device = FakeDevice { cmd, _ ->
+            when (cmd) {
+                Cmd.GET_DEVICE_MODE -> ok(cmd, byteArrayOf(1))
+                Cmd.HF14A_SCAN -> ok(cmd, byteArrayOf(4, 1, 2, 3, 4, 0x44, 0x00, 0x00, 0))
+                Cmd.MF1_IS_SUPPORTED -> ok(cmd, byteArrayOf(0))
+                Cmd.HF14A_RAW -> Response(cmd, Status.HF_TAG_NO, ByteArray(0))
+                else -> Response(cmd, 0x40, ByteArray(0))
+            }
+        }
+        try {
+            CardReader(device.client()).scanHf()
+            fail("expected unsupported card")
+        } catch (e: UnsupportedCardException) {
+        }
+    }
+
+    @Test
     fun noCardInFieldReturnsNull() = runTest {
         val device = FakeDevice { cmd, _ ->
             when (cmd) {
