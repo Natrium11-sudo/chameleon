@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -27,7 +28,11 @@ class MainActivity : ComponentActivity() {
             var themeMode by remember { mutableStateOf(ThemeStore.load(applicationContext)) }
             var language by remember { mutableStateOf(LanguageStore.load(applicationContext)) }
             val localizedContext = remember(language) { applicationContext.withLocale(language) }
-            CompositionLocalProvider(LocalContext provides localizedContext, LocalConfiguration provides localizedContext.resources.configuration) {
+            CompositionLocalProvider(
+                LocalContext provides localizedContext,
+                LocalConfiguration provides localizedContext.resources.configuration,
+                LocalActivityResultRegistryOwner provides this@MainActivity
+            ) {
                 ChameleonTheme(themeMode) {
                     ChameleonRoot(
                         container = container,
