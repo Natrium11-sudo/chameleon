@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,6 +20,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,8 +28,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,10 +54,12 @@ import de.jonte.chameleon.ui.TextSecondary
 import de.jonte.chameleon.ui.glassOutlineColor
 import de.jonte.chameleon.viewmodel.DictionaryDownloadState
 import de.jonte.chameleon.viewmodel.DictionaryDownloadViewModel
+import de.jonte.chameleon.viewmodel.DictionaryViewModel
+import de.jonte.chameleon.viewmodel.DictionaryMessage
 import de.jonte.chameleon.viewmodel.DictionaryItemStatus
 
 @Composable
-fun DictionaryDownloadScreen(viewModel: DictionaryDownloadViewModel, onBack: () -> Unit) {
+fun DictionaryDownloadScreen(viewModel: DictionaryDownloadViewModel, onBack: () -> Unit, dictionaryViewModel: DictionaryViewModel? = null) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val items = viewModel.items.collectAsStateWithLifecycle().value
     val downloaded = viewModel.downloaded.collectAsStateWithLifecycle().value
@@ -267,6 +273,95 @@ fun DictionaryDownloadScreen(viewModel: DictionaryDownloadViewModel, onBack: () 
                 }
             }
         }
+
+        if (dictionaryViewModel != null) {
+            val dv = dictionaryViewModel
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    val dicts by dv.dictionaries.collectAsStateWithLifecycle()
+                    val msg by dv.message.collectAsStateWithLifecycle()
+                    var uname by remember { mutableStateOf("") }
+                    var ukeys by remember { mutableStateOf("") }
+                    SectionLabel("Eigene Wörterbücher (${dicts.count { !it.builtIn }})")
+                    dicts.filter { !it.builtIn }.forEach { d ->
+                        AppCard {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(d.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                                    Text("${d.keys.size} Schlüssel", color = TextSecondary, fontSize = 12.sp)
+                                }
+                                SecondaryButton(
+                                    text = stringResource(R.string.action_delete),
+                                    onClick = { dv.delete(d.id) },
+                                    tint = Danger,
+                                    modifier = Modifier.size(width = 110.dp, height = 44.dp)
+                                )
+                            }
+                        }
+                    }
+                    msg?.let { m ->
+                        val txt = when (m) {
+                            DictionaryMessage.NAME_MISSING -> stringResource(R.string.dictionaries_name_missing)
+                            DictionaryMessage.NO_KEYS -> stringResource(R.string.dictionaries_no_keys)
+                            DictionaryMessage.ADDED -> stringResource(R.string.dictionaries_added)
+                        }
+                        NoticeCard(
+                            message = txt,
+                            isError = m != DictionaryMessage.ADDED,
+                            actionText = stringResource(R.string.action_ok),
+                            onAction = { dv.clearMessage() }
+                        )
+                    }
+                    AppCard {
+                        Text("Eigenes Wörterbuch anlegen", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedTextField(
+                            value = uname,
+                            onValueChange = { uname = it },
+                            placeholder = { Text(stringResource(R.string.dictionaries_name_hint)) },
+                            singleLine = true,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = Accent,
+                                unfocusedBorderColor = glassOutlineColor(),
+                                cursorColor = Accent,
+                                focusedTextColor = TextPrimary,
+                                unfocusedTextColor = TextPrimary
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedTextField(
+                            value = ukeys,
+                            onValueChange = { ukeys = it },
+                            placeholder = { Text(stringResource(R.string.dictionaries_keys_hint)) },
+                            minLines = 4,
+                            maxLines = 8,
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, color = TextPrimary),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = Accent,
+                                unfocusedBorderColor = glassOutlineColor(),
+                                cursorColor = Accent,
+                                focusedTextColor = TextPrimary,
+                                unfocusedTextColor = TextPrimary
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        PrimaryButton(
+                            text = stringResource(R.string.dictionaries_add_button),
+                            onClick = {
+                                if (dv.add(uname, ukeys)) {
+                                    uname = ""
+                                    ukeys = ""
+                                }
+                            },
+                            enabled = uname.isNotBlank() && ukeys.isNotBlank()
+                        )
+                    }
+                }
+            }
+        }
+
     }
 
     if (showLinkDialog) {

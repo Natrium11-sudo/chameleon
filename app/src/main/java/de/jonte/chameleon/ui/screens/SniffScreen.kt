@@ -41,7 +41,7 @@ import de.jonte.chameleon.viewmodel.SniffState
 import de.jonte.chameleon.viewmodel.SniffViewModel
 
 @Composable
-fun SniffScreen(viewModel: SniffViewModel, connected: Boolean, onBack: () -> Unit) {
+fun SniffScreen(viewModel: SniffViewModel, connected: Boolean, onBack: () -> Unit, onOpenHfSniff: () -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val data by viewModel.data.collectAsStateWithLifecycle()
     val exportPath by viewModel.exportPath.collectAsStateWithLifecycle()
@@ -80,6 +80,8 @@ fun SniffScreen(viewModel: SniffViewModel, connected: Boolean, onBack: () -> Uni
                     Text(bytes.toHex(spaced = true), color = Accent, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
                     Spacer(Modifier.height(8.dp))
                     SecondaryButton(text = "Export", onClick = { viewModel.export() })
+                    Spacer(Modifier.height(8.dp))
+                    SecondaryButton(text = "Detailliertes HF-Sniffing", onClick = onOpenHfSniff)
                 }
             }
         }

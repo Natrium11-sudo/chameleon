@@ -79,7 +79,8 @@ import java.util.Date
 fun LibraryScreen(
     viewModel: LibraryViewModel,
     onOpenCard: (String) -> Unit,
-    onOpenDictionaries: () -> Unit
+    onOpenDictionaries: () -> Unit,
+    onOpenIo: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val cards by viewModel.filtered.collectAsStateWithLifecycle()
@@ -218,6 +219,12 @@ fun LibraryScreen(
             SecondaryButton(
                 text = stringResource(R.string.library_dictionaries),
                 onClick = onOpenDictionaries
+            )
+        }
+        item {
+            SecondaryButton(
+                text = "Import/Export",
+                onClick = onOpenIo
             )
         }
     }

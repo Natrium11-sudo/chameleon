@@ -294,7 +294,8 @@ fun ChameleonRoot(container: AppContainer, themeMode: de.jonte.chameleon.data.Ap
                 LibraryScreen(
                     libraryVm,
                     onOpenCard = { id -> navController.navigate("library/$id") },
-                    onOpenDictionaries = { navController.navigate(Routes.DICTIONARIES) }
+                    onOpenDictionaries = { navController.navigate(Routes.DICTIONARY_DOWNLOAD) },
+                    onOpenIo = { navController.navigate(Routes.IMPORT_EXPORT) }
                 )
             }
             composable(Routes.CARD_DETAIL, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
@@ -310,7 +311,7 @@ fun ChameleonRoot(container: AppContainer, themeMode: de.jonte.chameleon.data.Ap
             }
             composable(Routes.READ) {
                 LaunchedEffect(Unit) { slotsVm.loadLocal() }
-                ReadScreen(readVm, connected)
+                ReadScreen(readVm, connected, onOpenQuickRead = { navController.navigate(Routes.QUICK_READ) })
             }
             composable(Routes.MORE) {
                 MoreScreen(
@@ -318,7 +319,7 @@ fun ChameleonRoot(container: AppContainer, themeMode: de.jonte.chameleon.data.Ap
                             onThemeModeChange = onThemeModeChange,
                     onOpenRecovery = { navController.navigate(Routes.RECOVERY) },
                     onOpenDfu = { navController.navigate(Routes.DFU) },
-                    onOpenDictionaries = { navController.navigate(Routes.DICTIONARIES) },
+                    onOpenDictionaries = { navController.navigate(Routes.DICTIONARY_DOWNLOAD) },
                     onOpenHex = { navController.navigate(Routes.LIBRARY) },
                     onOpenCompare = { navController.navigate(Routes.DUMP_COMPARE) },
                     onOpenIo = { navController.navigate(Routes.IMPORT_EXPORT) },
@@ -431,13 +432,13 @@ fun ChameleonRoot(container: AppContainer, themeMode: de.jonte.chameleon.data.Ap
                 BatchReadScreen(batchReadVm, connected, onBack = { navController.popBackStack() })
             }
             composable(Routes.DICTIONARY_DOWNLOAD) {
-                DictionaryDownloadScreen(dictionaryDownloadVm, onBack = { navController.popBackStack() })
+                DictionaryDownloadScreen(dictionaryDownloadVm, onBack = { navController.popBackStack() }, dictionaryViewModel = dictionaryVm)
             }
             composable(Routes.ULTRALIGHT_C) {
                 UltralightCScreen(ultralightCVm, connected, onBack = { navController.popBackStack() })
             }
             composable(Routes.SNIFF) {
-                SniffScreen(sniffVm, connected, onBack = { navController.popBackStack() })
+                SniffScreen(sniffVm, connected, onBack = { navController.popBackStack() }, onOpenHfSniff = { navController.navigate(Routes.HF_SNIFF) })
             }
             composable(Routes.KEY_CRACK) {
                 KeyCrackScreen(keyCrackVm, connected, onBack = { navController.popBackStack() })

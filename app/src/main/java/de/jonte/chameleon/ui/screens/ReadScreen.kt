@@ -54,7 +54,7 @@ import de.jonte.chameleon.viewmodel.ReadViewModel
 import de.jonte.chameleon.viewmodel.SlotWriteResult
 
 @Composable
-fun ReadScreen(viewModel: ReadViewModel, connected: Boolean) {
+fun ReadScreen(viewModel: ReadViewModel, connected: Boolean, onOpenQuickRead: () -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val cardWrite by viewModel.cardWrite.collectAsStateWithLifecycle()
     val slotWrite by viewModel.slotWrite.collectAsStateWithLifecycle()
@@ -102,6 +102,12 @@ fun ReadScreen(viewModel: ReadViewModel, connected: Boolean) {
                                 viewModel.readLf()
                             },
                             enabled = connected && !running
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        SecondaryButton(
+                            text = "Quick-Read",
+                            onClick = onOpenQuickRead,
+                            enabled = true
                         )
                         Spacer(Modifier.height(10.dp))
                         Text(stringResource(R.string.read_hint), color = TextSecondary, fontSize = 13.sp)

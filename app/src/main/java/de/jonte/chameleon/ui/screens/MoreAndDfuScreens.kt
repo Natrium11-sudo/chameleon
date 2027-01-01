@@ -13,10 +13,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,12 +90,93 @@ fun MoreScreen(
     onOpenDesfire: () -> Unit,
     onOpenGen4: () -> Unit
 ) {
+    var query by remember { mutableStateOf("") }
+    var expanded by remember { mutableStateOf(setOf<String>()) }
+
+    data class Tool(val title: String, val desc: String, val onClick: () -> Unit)
+    data class Group(val key: String, val title: String, val tools: List<Tool>)
+
+    val groups = listOf(
+        Group("cards", "Karten & Dumps", listOf(
+            Tool(stringResource(R.string.more_hex), stringResource(R.string.more_hex_desc), onOpenHex),
+            Tool(stringResource(R.string.more_compare), stringResource(R.string.more_compare_desc), onOpenCompare),
+            Tool(stringResource(R.string.more_io), stringResource(R.string.more_io_desc), onOpenIo),
+            Tool("Dump zu Schlüsseln", "Schlüssel aus Dump ziehen", onOpenDumpKeys),
+            Tool(stringResource(R.string.more_backup), stringResource(R.string.more_backup_desc), onOpenBackup),
+            Tool(stringResource(R.string.more_idlog), stringResource(R.string.more_idlog_desc), onOpenIdLog)
+        )),
+        Group("keys", "Schlüssel", listOf(
+            Tool(stringResource(R.string.more_recovery), stringResource(R.string.more_recovery_desc), onOpenRecovery),
+            Tool("Erweiterte Key Recovery", "Mfkey32, Nested, Static Nested, Fudan", onOpenAdvancedRecovery),
+            Tool("Wörterbuch-Prüfung", "Schlüssel aus Wörterbuch prüfen", onOpenKeyCrack),
+            Tool("Schlüssel-Verwaltung", "Public, Private, History", onOpenKeyBank),
+            Tool("Wörterbücher", "Wörterbücher herunterladen und verwalten", onOpenDictionaries)
+        )),
+        Group("cardtools", "Karten-Tools", listOf(
+            Tool(stringResource(R.string.magic_title), stringResource(R.string.magic_subtitle), onOpenMagic),
+            Tool("Tag-Formatter", "Karte löschen und auf Werkzustand setzen", onOpenTagFormatter),
+            Tool(stringResource(R.string.t55xx_title), stringResource(R.string.t55xx_subtitle), onOpenT55xx),
+            Tool("Ultralight C", "Auth, Lesen, Schreiben, Schlüssel ändern", onOpenUltralightC),
+            Tool("DESFire", "Anwendungen, Dateien, APDU", onOpenDesfire),
+            Tool("Gen4", "Konfiguration über rohe Kommandos", onOpenGen4),
+            Tool(stringResource(R.string.batch_title), stringResource(R.string.batch_hint), onOpenBatchRead),
+            Tool("Quick-Read", "Karte lesen, in Slot laden, Emulation starten", onOpenQuickRead)
+        )),
+        Group("analysis", "Analyse", listOf(
+            Tool("HF/LF-Sniffing", "Mitschnitte aufzeichnen und exportieren", onOpenSniff),
+            Tool(stringResource(R.string.lf_analysis_title), "LF-Feld bzw. ADC-Samples", onOpenLfAnalysis),
+            Tool(stringResource(R.string.raw_hf_title), "Rohe ISO 14443-A-Frames", onOpenRawHf),
+            Tool(stringResource(R.string.device_command_title), "Numerische Firmware-Kommandos", onOpenDeviceCommand)
+        )),
+        Group("device", "Gerät", listOf(
+            Tool("Geräte-Einstellungen", "Speichern, Werksreset", onOpenDeviceSettings),
+            Tool(stringResource(R.string.more_dfu), stringResource(R.string.more_dfu_desc), onOpenDfu),
+            Tool(stringResource(R.string.more_design), "Design wählen", { }),
+            Tool(stringResource(R.string.more_about), stringResource(R.string.app_name) + " · " + stringResource(R.string.more_version, de.jonte.chameleon.BuildConfig.VERSION_NAME), { })
+        ))
+    )
+
+    val needle = query.trim().lowercase()
+    val filteredGroups = groups.map { g ->
+        val tools = if (needle.isEmpty()) g.tools else g.tools.filter {
+            it.title.lowercase().contains(needle) || it.desc.lowercase().contains(needle)
+        }
+        g.copy(tools = tools)
+    }.filter { it.tools.isNotEmpty() }
+
+    // Auto-expand groups when searching.
+    val effectiveExpanded = if (needle.isNotEmpty()) filteredGroups.map { it.key }.toSet() else expanded
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 110.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item { ScreenTitle(stringResource(R.string.more_title), stringResource(R.string.more_subtitle)) }
+        item {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text("Werkzeug suchen") },
+                singleLine = true,
+                trailingIcon = {
+                    if (query.isNotEmpty()) {
+                        IconButton(onClick = { query = "" }) {
+                            Icon(Icons.Default.Clear, contentDescription = "Löschen", tint = TextSecondary)
+                        }
+                    }
+                },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Accent,
+                    unfocusedBorderColor = de.jonte.chameleon.ui.glassOutlineColor(),
+                    cursorColor = Accent,
+                    focusedTextColor = TextPrimary,
+                    unfocusedTextColor = TextPrimary
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        // Design card stays on top.
         item {
             AppCard {
                 Text(stringResource(R.string.more_design), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
@@ -105,58 +195,43 @@ fun MoreScreen(
                 }
             }
         }
-        item {
-            AppCard(onClick = onOpenRecovery) {
-                Text(stringResource(R.string.more_recovery), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(R.string.more_recovery_desc), color = TextSecondary, fontSize = 13.sp)
+        if (filteredGroups.isEmpty()) {
+            item {
+                AppCard {
+                    Text("Kein Werkzeug gefunden", color = TextSecondary, fontSize = 15.sp)
+                }
             }
         }
-        item {
-            AppCard(onClick = onOpenDfu) {
-                Text(stringResource(R.string.more_dfu), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(R.string.more_dfu_desc), color = TextSecondary, fontSize = 13.sp)
+        filteredGroups.forEach { group ->
+            val isOpen = effectiveExpanded.contains(group.key)
+            item {
+                AppCard(onClick = {
+                    expanded = if (expanded.contains(group.key)) expanded - group.key else expanded + group.key
+                }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(group.title, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, modifier = Modifier.weight(1f))
+                        Text("(${group.tools.size})", color = TextSecondary, fontSize = 13.sp)
+                    }
+                }
+            }
+            if (isOpen) {
+                group.tools.forEach { tool ->
+                    item {
+                        AppCard(onClick = tool.onClick) {
+                            Text(tool.title, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                            Spacer(Modifier.height(4.dp))
+                            Text(tool.desc, color = TextSecondary, fontSize = 13.sp)
+                        }
+                    }
+                }
             }
         }
-        item {
-            AppCard(onClick = onOpenDictionaries) {
-                Text(stringResource(R.string.more_dictionaries), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(R.string.more_dictionaries_desc), color = TextSecondary, fontSize = 13.sp)
-            }
-        }
-        item { AppCard(onClick = onOpenHex) { Text(stringResource(R.string.more_hex), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(stringResource(R.string.more_hex_desc), color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenCompare) { Text(stringResource(R.string.more_compare), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(stringResource(R.string.more_compare_desc), color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenIo) { Text(stringResource(R.string.more_io), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(stringResource(R.string.more_io_desc), color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenIdLog) { Text(stringResource(R.string.more_idlog), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(stringResource(R.string.more_idlog_desc), color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenBackup) { Text(stringResource(R.string.more_backup), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(stringResource(R.string.more_backup_desc), color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenMagic) { Text(stringResource(R.string.magic_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(stringResource(R.string.magic_subtitle), color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenQr) { Text(stringResource(R.string.qr_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(stringResource(R.string.qr_subtitle), color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenAdvancedRecovery) { Text("Erweiterte Key Recovery", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Mfkey32, Nested, Static Nested, Fudan", color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenT55xx) { Text(stringResource(R.string.t55xx_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(stringResource(R.string.t55xx_subtitle), color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenLfAnalysis) { Text(stringResource(R.string.lf_analysis_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("LF-Feld bzw. ADC-Samples", color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenHfSniff) { Text(stringResource(R.string.hf_sniff_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("ISO 14443-A-Verkehr mitschneiden", color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenRawHf) { Text(stringResource(R.string.raw_hf_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Rohe ISO 14443-A-Frames", color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenDeviceCommand) { Text(stringResource(R.string.device_command_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Numerische Firmware-Kommandos", color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenQuickRead) { Text("Quick-Read", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Karte lesen, in Slot laden, Emulation starten", color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenTagFormatter) { Text("Tag-Formatter", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Karte löschen und auf Werkzustand setzen", color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenKeyBank) { Text("Schlüssel-Verwaltung", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Public, Private, History", color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenDeviceSettings) { Text("Geräte-Einstellungen", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Speichern, Werksreset", color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenUtils) { Text("Werkzeuge", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("BCC, Prüfsummen, Daten", color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenDumpKeys) { Text("Dump zu Schlüsseln", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Schlüssel aus Dump ziehen", color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenBatchRead) { Text(stringResource(R.string.batch_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text(stringResource(R.string.batch_hint), color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenDictionaryDownload) { Text("Wörterbuch-Download", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Dictionaries herunterladen und verwalten", color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenUltralightC) { Text("Ultralight C", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Auth, Lesen, Schreiben, Schlüssel ändern", color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenSniff) { Text("HF/LF-Sniffing", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Mitschnitte aufzeichnen und exportieren", color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenKeyCrack) { Text("Wörterbuch-Prüfung", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Schlüssel aus Wörterbuch prüfen", color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenDesfire) { Text("DESFire", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Anwendungen, Dateien, APDU", color = TextSecondary, fontSize = 13.sp) } }
-        item { AppCard(onClick = onOpenGen4) { Text("Gen4", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp); Spacer(Modifier.height(4.dp)); Text("Konfiguration über rohe Kommandos", color = TextSecondary, fontSize = 13.sp) } }
+        // About at the end.
         item {
             AppCard {
                 Text(stringResource(R.string.more_about), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 Spacer(Modifier.height(6.dp))
-                Text(stringResource(R.string.app_name) + " · " + stringResource(R.string.more_version, BuildConfig.VERSION_NAME), color = TextSecondary, fontSize = 13.sp)
+                Text(stringResource(R.string.app_name) + " · " + stringResource(R.string.more_version, de.jonte.chameleon.BuildConfig.VERSION_NAME), color = TextSecondary, fontSize = 13.sp)
                 Spacer(Modifier.height(4.dp))
                 Text(stringResource(R.string.more_about_text), color = TextSecondary, fontSize = 13.sp)
             }
