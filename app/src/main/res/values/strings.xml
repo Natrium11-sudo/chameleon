@@ -18,7 +18,7 @@
     <!-- Tabs -->
     <string name="tab_device">Gerät</string>
     <string name="tab_slots">Slots</string>
-    <string name="tab_library">Karten</string>
+    <string name="tab_library">Bibliothek</string>
     <string name="tab_read">Lesen</string>
     <string name="tab_more">Mehr</string>
 
@@ -98,8 +98,8 @@
     <string name="tag_em410x_electra">EM410X Electra</string>
 
     <!-- Library -->
-    <string name="library_title">Karten</string>
-    <string name="library_subtitle">Gespeicherte Karten, Dumps und Schlüssel</string>
+    <string name="library_title">Bibliothek</string>
+    <string name="library_subtitle">Alle gespeicherten Karten, Dumps und Schlüssel</string>
     <string name="library_search_hint">Name, UID oder Tag suchen</string>
     <string name="library_all_tags">Alle</string>
     <string name="library_empty">Noch keine Karten gespeichert. Lies eine Karte unter „Lesen“ ein.</string>
@@ -108,6 +108,9 @@
     <string name="library_not_found">Karte nicht gefunden.</string>
     <string name="library_detail_title">Kartendetails</string>
     <string name="library_dictionaries">Wörterbücher verwalten</string>
+    <string name="library_import">Datei importieren (.bin, .mct, .json, .nfc)</string>
+    <string name="library_imported">Importiert: %1$s</string>
+    <string name="library_import_failed">Import fehlgeschlagen. Bitte eine .bin-, .mct-, .json- oder .nfc-Datei wählen.</string>
     <string name="library_writing_slot">Schreibe „%1$s“ in den Slot…</string>
     <string name="library_writing_card">Schreibe „%1$s“ auf die Karte…</string>
     <string name="library_written_slot">„%1$s“ wurde in den Slot geschrieben.</string>
@@ -121,7 +124,18 @@
     <string name="detail_write_slot">In Slot schreiben</string>
     <string name="detail_write_card">Auf Karte schreiben</string>
     <string name="detail_pick_slot">Slot wählen</string>
-    <string name="detail_pick_slot_hint">Die Karte wird in den gewählten Slot geschrieben und der Slot aktiviert.</string>
+    <string name="detail_pick_slot_hint">Frequenz und Slot wählen. Der Slot wird aktiviert.</string>
+    <string name="detail_slot_freq_ok">Passende Frequenz für diese Karte.</string>
+    <string name="detail_slot_wrong_freq">Diese Karte ist eine %1$s-Karte. Wähle HF oder LF passend zum Kartentyp.</string>
+    <string name="detail_slot_write">Weiter</string>
+    <string name="detail_slot_confirm_title">Slot überschreiben?</string>
+    <string name="detail_slot_confirm_text">„%1$s“ in Slot %2$d (%3$s) schreiben? Ein vorhandener Inhalt in diesem Slot wird überschrieben.</string>
+    <string name="detail_slot_confirm_ok">Jetzt schreiben</string>
+    <string name="detail_rename">Umbenennen</string>
+    <string name="detail_rename_title">Karte umbenennen</string>
+    <string name="detail_rename_hint">Neuer Name</string>
+    <string name="detail_compare">Dump vergleichen</string>
+    <string name="detail_export">Exportieren</string>
     <string name="detail_delete_title">Karte löschen</string>
     <string name="detail_delete_text">„%1$s“ wirklich aus der Bibliothek löschen?</string>
     <string name="detail_tags_title">Tags</string>

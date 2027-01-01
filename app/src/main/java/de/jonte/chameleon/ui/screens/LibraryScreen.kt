@@ -1,5 +1,7 @@
 package de.jonte.chameleon.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -21,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -38,11 +41,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,7 +62,6 @@ import de.jonte.chameleon.ui.PrimaryButton
 import de.jonte.chameleon.ui.ProgressCard
 import de.jonte.chameleon.ui.ScreenTitle
 import de.jonte.chameleon.ui.SecondaryButton
-import de.jonte.chameleon.ui.SectionLabel
 import de.jonte.chameleon.ui.TextPrimary
 import de.jonte.chameleon.ui.TextSecondary
 import de.jonte.chameleon.ui.tagTypeLabel
@@ -75,12 +78,29 @@ fun LibraryScreen(
     onOpenCard: (String) -> Unit,
     onOpenDictionaries: () -> Unit
 ) {
+    val context = LocalContext.current
     val cards by viewModel.filtered.collectAsStateWithLifecycle()
     val allTags by viewModel.allTags.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val tagFilter by viewModel.tagFilter.collectAsStateWithLifecycle()
     val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
     val op by viewModel.op.collectAsStateWithLifecycle()
+    var importMessage by remember { mutableStateOf<String?>(null) }
+    var importError by remember { mutableStateOf(false) }
+
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val imported = importCardFromUri(context, uri)
+            if (imported != null) {
+                viewModel.save(imported)
+                importError = false
+                importMessage = context.getString(R.string.library_imported, imported.name)
+            } else {
+                importError = true
+                importMessage = context.getString(R.string.library_import_failed)
+            }
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -99,6 +119,24 @@ fun LibraryScreen(
                 shape = RoundedCornerShape(16.dp),
                 colors = libraryFieldColors(),
                 modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        if (importMessage != null) {
+            item {
+                NoticeCard(
+                    message = importMessage!!,
+                    isError = importError,
+                    actionText = stringResource(R.string.action_ok),
+                    onAction = { importMessage = null }
+                )
+            }
+        }
+
+        item {
+            SecondaryButton(
+                text = stringResource(R.string.library_import),
+                onClick = { importer.launch(arrayOf("*/*")) }
             )
         }
 
@@ -216,6 +254,14 @@ private fun CardListRow(card: SavedCard, onClick: () -> Unit) {
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace
                 )
+                if (card.createdAt > 0) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(card.createdAt)),
+                        color = TextSecondary,
+                        fontSize = 12.sp
+                    )
+                }
             }
             if (card.tags.isNotEmpty()) {
                 Column(horizontalAlignment = Alignment.End) {
@@ -246,12 +292,16 @@ fun CardDetailScreen(
     cardId: String,
     connected: Boolean,
     onBack: () -> Unit,
-    onOpenHex: (String) -> Unit = {}
+    onOpenHex: (String) -> Unit = {},
+    onOpenCompare: () -> Unit = {},
+    onOpenExport: () -> Unit = {}
 ) {
     val cards by viewModel.cards.collectAsStateWithLifecycle()
     val op by viewModel.op.collectAsStateWithLifecycle()
     val card = cards.firstOrNull { it.id == cardId }
     var showDelete by remember { mutableStateOf(false) }
+    var showRename by remember { mutableStateOf(false) }
+    var renameText by remember(cardId) { mutableStateOf(card?.name ?: "") }
     var showSlotPicker by remember { mutableStateOf(false) }
     var newTag by remember { mutableStateOf("") }
 
@@ -281,14 +331,24 @@ fun CardDetailScreen(
 
         item {
             AppCard(highlighted = true) {
-                Text(
-                    card.name.ifBlank { stringResource(R.string.library_no_name) },
-                    color = TextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp
-                )
-                Spacer(Modifier.height(4.dp))
-                                    Text(tagTypeLabel(card.tagType), color = Accent, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                Row(verticalAlignment = Alignment.Top) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            card.name.ifBlank { stringResource(R.string.library_no_name) },
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 22.sp
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(tagTypeLabel(card.tagType), color = Accent, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                    }
+                    IconButton(onClick = {
+                        renameText = card.name
+                        showRename = true
+                    }) {
+                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.detail_rename), tint = Accent)
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
                 SecondaryButton(
                     text = if (card.favorite) stringResource(R.string.library_favorite_remove) else stringResource(R.string.library_favorite_add),
@@ -356,6 +416,16 @@ fun CardDetailScreen(
                 SecondaryButton(
                     text = stringResource(R.string.card_detail_hex),
                     onClick = { onOpenHex(card.id) }
+                )
+                Spacer(Modifier.height(8.dp))
+                SecondaryButton(
+                    text = stringResource(R.string.detail_compare),
+                    onClick = onOpenCompare
+                )
+                Spacer(Modifier.height(8.dp))
+                SecondaryButton(
+                    text = stringResource(R.string.detail_export),
+                    onClick = onOpenExport
                 )
                 Spacer(Modifier.height(8.dp))
                 SecondaryButton(
@@ -482,6 +552,40 @@ fun CardDetailScreen(
         }
     }
 
+    if (showRename && card != null) {
+        AlertDialog(
+            onDismissRequest = { showRename = false },
+            containerColor = if (de.jonte.chameleon.ui.LocalAppThemeMode.current == de.jonte.chameleon.data.AppThemeMode.LIQUID_GLASS) de.jonte.chameleon.ui.Surface1.copy(alpha = 0.55f) else de.jonte.chameleon.ui.Surface2,
+            title = { Text(stringResource(R.string.detail_rename_title), color = TextPrimary) },
+            text = {
+                OutlinedTextField(
+                    value = renameText,
+                    onValueChange = { renameText = it },
+                    placeholder = { Text(stringResource(R.string.detail_rename_hint)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    colors = libraryFieldColors(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val clean = renameText.trim()
+                        if (clean.isNotEmpty()) {
+                            viewModel.rename(card.id, clean)
+                            showRename = false
+                        }
+                    },
+                    enabled = renameText.isNotBlank()
+                ) { Text(stringResource(R.string.action_save), color = Accent, fontWeight = FontWeight.SemiBold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRename = false }) { Text(stringResource(R.string.action_cancel), color = TextSecondary) }
+            }
+        )
+    }
+
     if (showDelete && card != null) {
         AlertDialog(
             onDismissRequest = { showDelete = false },
@@ -502,32 +606,73 @@ fun CardDetailScreen(
     }
 
     if (showSlotPicker && card != null) {
-        AlertDialog(
-            onDismissRequest = { showSlotPicker = false },
-            containerColor = if (de.jonte.chameleon.ui.LocalAppThemeMode.current == de.jonte.chameleon.data.AppThemeMode.LIQUID_GLASS) de.jonte.chameleon.ui.Surface1.copy(alpha = 0.55f) else de.jonte.chameleon.ui.Surface2,
-            title = { Text(stringResource(R.string.detail_pick_slot), color = TextPrimary) },
-            text = {
+        LibrarySlotDialog(
+            card = card,
+            onDismiss = { showSlotPicker = false },
+            onWrite = { slot ->
+                showSlotPicker = false
+                viewModel.writeToSlot(card, slot)
+            }
+        )
+    }
+}
+
+@Composable
+private fun LibrarySlotDialog(card: SavedCard, onDismiss: () -> Unit, onWrite: (Int) -> Unit) {
+    val cardIsHf = card.isHf
+    var hf by remember { mutableStateOf(cardIsHf) }
+    var selectedSlot by remember { mutableStateOf<Int?>(null) }
+    var confirm by remember { mutableStateOf(false) }
+    val freqOk = hf == cardIsHf
+    val freqLabel = if (hf) "HF" else "LF"
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = if (de.jonte.chameleon.ui.LocalAppThemeMode.current == de.jonte.chameleon.data.AppThemeMode.LIQUID_GLASS) de.jonte.chameleon.ui.Surface1.copy(alpha = 0.55f) else de.jonte.chameleon.ui.Surface2,
+        title = {
+            Text(
+                stringResource(if (confirm) R.string.detail_slot_confirm_title else R.string.detail_pick_slot),
+                color = TextPrimary
+            )
+        },
+        text = {
+            if (confirm && selectedSlot != null) {
+                Text(
+                    stringResource(R.string.detail_slot_confirm_text, card.name.ifBlank { stringResource(R.string.library_no_name) }, selectedSlot!! + 1, freqLabel),
+                    color = TextSecondary
+                )
+            } else {
                 Column {
                     Text(stringResource(R.string.detail_pick_slot_hint), color = TextSecondary, fontSize = 13.sp)
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ChipButton("HF", selected = hf) { hf = true; selectedSlot = null }
+                        ChipButton("LF", selected = !hf) { hf = false; selectedSlot = null }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        stringResource(if (freqOk) R.string.detail_slot_freq_ok else R.string.detail_slot_wrong_freq, if (cardIsHf) "HF" else "LF"),
+                        color = if (freqOk) TextSecondary else Danger,
+                        fontSize = 12.sp
+                    )
                     Spacer(Modifier.height(12.dp))
                     for (row in 0 until 2) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (col in 0 until 4) {
                                 val slot = row * 4 + col
+                                val selected = selectedSlot == slot
                                 Surface(
                                     shape = RoundedCornerShape(14.dp),
-                                    color = de.jonte.chameleon.ui.Surface3,
-                                    onClick = {
-                                        showSlotPicker = false
-                                        viewModel.writeToSlot(card, slot)
-                                    },
+                                    color = if (selected) Accent else de.jonte.chameleon.ui.Surface3,
+                                    onClick = { if (freqOk) selectedSlot = slot },
+                                    enabled = freqOk,
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text(
                                         stringResource(R.string.slots_number, slot + 1),
-                                        color = TextPrimary,
+                                        color = if (selected) androidx.compose.ui.graphics.Color(0xFF00201A) else if (freqOk) TextPrimary else TextSecondary,
                                         fontWeight = FontWeight.SemiBold,
-                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        textAlign = TextAlign.Center,
                                         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
                                     )
                                 }
@@ -536,10 +681,25 @@ fun CardDetailScreen(
                         Spacer(Modifier.height(8.dp))
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showSlotPicker = false }) { Text(stringResource(R.string.action_cancel), color = TextSecondary) }
             }
-        )
-    }
+        },
+        confirmButton = {
+            if (confirm) {
+                TextButton(onClick = { selectedSlot?.let(onWrite) }) {
+                    Text(stringResource(R.string.detail_slot_confirm_ok), color = Danger, fontWeight = FontWeight.SemiBold)
+                }
+            } else {
+                TextButton(onClick = { confirm = true }, enabled = freqOk && selectedSlot != null) {
+                    Text(stringResource(R.string.detail_slot_write), color = Accent, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        },
+        dismissButton = {
+            if (confirm) {
+                TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.action_back), color = TextSecondary) }
+            } else {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel), color = TextSecondary) }
+            }
+        }
+    )
 }

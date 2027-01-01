@@ -59,21 +59,7 @@ fun ImportExportScreen(viewModel: LibraryViewModel, onBack: () -> Unit) {
 
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-        val name = uri.lastPathSegment ?: "import"
-        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
-        val imported = when {
-            name.endsWith(".json", true) -> text?.let { DumpJson.fromJson(it) }
-            name.endsWith(".nfc", true) -> text?.let { DumpFormats.fromNfc(it) }
-            name.endsWith(".mct", true) -> text?.let { blocks ->
-                val bs = DumpFormats.fromMct(blocks, 16)
-                SavedCard(UUID.randomUUID().toString(), name, TagType.MIFARE_1K, "", blocks = bs, createdAt = System.currentTimeMillis())
-            }
-            else -> {
-                val bs = DumpFormats.fromBin(bytes, 16)
-                SavedCard(UUID.randomUUID().toString(), name, TagType.MIFARE_1K, "", blocks = bs, createdAt = System.currentTimeMillis())
-            }
-        }
+        val imported = importCardFromUri(context, uri)
         if (imported != null) {
             viewModel.save(imported)
             message = context.getString(R.string.io_imported, imported.name)
@@ -125,6 +111,34 @@ fun ImportExportScreen(viewModel: LibraryViewModel, onBack: () -> Unit) {
                     SecondaryButton(text = stringResource(R.string.io_export_nfc), onClick = { shareText(context, card.name + ".nfc", DumpFormats.toNfc(card)) })
                 }
             }
+        }
+    }
+}
+
+/** Imports a supported dump file (.json, .nfc, .mct, .bin) into a new [SavedCard]. */
+internal fun importCardFromUri(context: android.content.Context, uri: Uri): SavedCard? {
+    val name = runCatching {
+        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        }
+    }.getOrNull() ?: uri.lastPathSegment ?: "import"
+    val text = runCatching {
+        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+    }.getOrNull()
+    val bytes = runCatching {
+        context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
+    }.getOrNull() ?: ByteArray(0)
+    val cardName = name.substringBeforeLast('.')
+    return when {
+        name.endsWith(".json", true) -> text?.let { t -> DumpJson.fromJson(t)?.let { c -> c.copy(name = c.name.ifBlank { cardName }) } }
+        name.endsWith(".nfc", true) -> text?.let { DumpFormats.fromNfc(it)?.copy(name = cardName) }
+        name.endsWith(".mct", true) -> text?.let { blocks ->
+            val bs = DumpFormats.fromMct(blocks, 16)
+            if (bs.isEmpty()) null else SavedCard(UUID.randomUUID().toString(), cardName, TagType.MIFARE_1K, "", blocks = bs, createdAt = System.currentTimeMillis())
+        }
+        else -> {
+            val bs = DumpFormats.fromBin(bytes, 16)
+            if (bs.isEmpty()) null else SavedCard(UUID.randomUUID().toString(), cardName, TagType.MIFARE_1K, "", blocks = bs, createdAt = System.currentTimeMillis())
         }
     }
 }

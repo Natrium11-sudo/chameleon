@@ -255,6 +255,8 @@ fun ChameleonRoot(container: AppContainer, themeMode: de.jonte.chameleon.data.Ap
     val backStack by navController.currentBackStackEntryAsState()
     val route = backStack?.destination?.route ?: Routes.DEVICE
     val topLevel = route in setOf(Routes.DEVICE, Routes.SLOTS, Routes.LIBRARY, Routes.READ, Routes.MORE)
+    // Refresh the library each time its tab becomes visible, so cards saved in other screens appear at once.
+    LaunchedEffect(route) { if (route == Routes.LIBRARY) libraryVm.reload() }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -301,7 +303,9 @@ fun ChameleonRoot(container: AppContainer, themeMode: de.jonte.chameleon.data.Ap
                     cardId = entry.arguments?.getString("id") ?: "",
                     connected = connected,
                     onBack = { navController.popBackStack() },
-                    onOpenHex = { id -> navController.navigate("hex/$id") }
+                    onOpenHex = { id -> navController.navigate("hex/$id") },
+                    onOpenCompare = { navController.navigate(Routes.DUMP_COMPARE) },
+                    onOpenExport = { navController.navigate(Routes.IMPORT_EXPORT) }
                 )
             }
             composable(Routes.READ) {

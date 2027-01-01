@@ -88,6 +88,13 @@ class LibraryViewModel(
         if (tagFilter.value != null && _cards.value.none { it.tags.contains(tagFilter.value) }) tagFilter.value = null
     }
 
+    fun rename(id: String, name: String) {
+        val card = card(id) ?: return
+        val clean = name.trim()
+        if (clean.isEmpty()) return
+        save(card.copy(name = clean))
+    }
+
     fun setTags(id: String, tags: List<String>) {
         val card = card(id) ?: return
         save(card.copy(tags = tags.map { it.trim() }.filter { it.isNotEmpty() }.distinct()))
