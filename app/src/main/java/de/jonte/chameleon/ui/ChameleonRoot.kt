@@ -78,6 +78,7 @@ import de.jonte.chameleon.ui.screens.DfuScreen
 import de.jonte.chameleon.ui.screens.DictionaryScreen
 import de.jonte.chameleon.ui.screens.LibraryScreen
 import de.jonte.chameleon.ui.screens.MoreScreen
+import de.jonte.chameleon.ui.screens.SettingsScreen
 import de.jonte.chameleon.ui.screens.ReadScreen
 import de.jonte.chameleon.ui.screens.RecoveryScreen
 import de.jonte.chameleon.ui.screens.SlotsScreen
@@ -145,6 +146,7 @@ object Routes {
     const val KEY_CRACK = "keycrack"
     const val DESFIRE = "desfire"
     const val GEN4 = "gen4"
+    const val SETTINGS = "settings"
 }
 
 @Composable
@@ -317,6 +319,7 @@ fun ChameleonRoot(container: AppContainer, themeMode: de.jonte.chameleon.data.Ap
                 MoreScreen(
                             themeMode = themeMode,
                             onThemeModeChange = onThemeModeChange,
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                     onOpenRecovery = { navController.navigate(Routes.RECOVERY) },
                     onOpenDfu = { navController.navigate(Routes.DFU) },
                     onOpenDictionaries = { navController.navigate(Routes.DICTIONARY_DOWNLOAD) },
@@ -448,6 +451,16 @@ fun ChameleonRoot(container: AppContainer, themeMode: de.jonte.chameleon.data.Ap
             }
             composable(Routes.GEN4) {
                 Gen4Screen(gen4Vm, connected, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.SETTINGS) {
+                SettingsScreen(
+                    themeMode = themeMode,
+                    onThemeModeChange = onThemeModeChange,
+                    slotsViewModel = slotsVm,
+                    connected = connected,
+                    onOpenDeviceSettings = { navController.navigate(Routes.DEVICE_SETTINGS) },
+                    onBack = { navController.popBackStack() }
+                )
             }
         }
     }

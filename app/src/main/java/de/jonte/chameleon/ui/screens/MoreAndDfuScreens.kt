@@ -61,6 +61,7 @@ fun MoreScreen(
     themeMode: AppThemeMode = AppThemeMode.LIQUID_GLASS,
     onThemeModeChange: (AppThemeMode) -> Unit = {},
     onOpenRecovery: () -> Unit,
+    onOpenSettings: () -> Unit,
     onOpenDfu: () -> Unit,
     onOpenDictionaries: () -> Unit,
     onOpenHex: () -> Unit,
@@ -131,7 +132,6 @@ fun MoreScreen(
         Group("device", "Gerät", listOf(
             Tool("Geräte-Einstellungen", "Speichern, Werksreset", onOpenDeviceSettings),
             Tool(stringResource(R.string.more_dfu), stringResource(R.string.more_dfu_desc), onOpenDfu),
-            Tool(stringResource(R.string.more_design), "Design wählen", { }),
             Tool(stringResource(R.string.more_about), stringResource(R.string.app_name) + " · " + stringResource(R.string.more_version, de.jonte.chameleon.BuildConfig.VERSION_NAME), { })
         ))
     )
@@ -154,6 +154,13 @@ fun MoreScreen(
     ) {
         item { ScreenTitle(stringResource(R.string.more_title), stringResource(R.string.more_subtitle)) }
         item {
+            AppCard(onClick = onOpenSettings) {
+                Text("Einstellungen", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Spacer(Modifier.height(4.dp))
+                Text("Design, Slots, Gerät, Über", color = TextSecondary, fontSize = 13.sp)
+            }
+        }
+        item {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -175,25 +182,6 @@ fun MoreScreen(
                 ),
                 modifier = Modifier.fillMaxWidth()
             )
-        }
-        // Design card stays on top.
-        item {
-            AppCard {
-                Text(stringResource(R.string.more_design), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ChipButton(
-                        text = stringResource(R.string.theme_dark),
-                        selected = themeMode == AppThemeMode.DARK,
-                        onClick = { onThemeModeChange(AppThemeMode.DARK) }
-                    )
-                    ChipButton(
-                        text = stringResource(R.string.theme_liquid_glass),
-                        selected = themeMode == AppThemeMode.LIQUID_GLASS,
-                        onClick = { onThemeModeChange(AppThemeMode.LIQUID_GLASS) }
-                    )
-                }
-            }
         }
         if (filteredGroups.isEmpty()) {
             item {
