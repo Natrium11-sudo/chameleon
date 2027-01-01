@@ -166,5 +166,5 @@ private fun shareText(context: android.content.Context, fileName: String, conten
         putExtra(Intent.EXTRA_SUBJECT, fileName)
         putExtra(Intent.EXTRA_TEXT, content)
     }
-    context.startActivity(Intent.createChooser(intent, "Teilen"))
+    context.startActivity(Intent.createChooser(intent, context.getString(R.string.common_share)))
 }

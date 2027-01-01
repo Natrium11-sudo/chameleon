@@ -58,7 +58,7 @@ fun DesfireScreen(viewModel: DesfireViewModel, connected: Boolean, onBack: () ->
         item {
             Column {
                 BackHeader("DESFire", onBack)
-                Text("Anwendungen, Dateien, APDU.", color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
+                Text(stringResource(R.string.ui_c9188261), color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
             }
         }
         if (!connected) item { NoticeCard(stringResource(R.string.not_connected_hint)) }
@@ -66,11 +66,11 @@ fun DesfireScreen(viewModel: DesfireViewModel, connected: Boolean, onBack: () ->
         (state as? DesfireState.Done)?.let { item { NoticeCard(it.message) } }
         item {
             AppCard {
-                Text("APDU senden", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Text(stringResource(R.string.ui_d31b622a), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = apdu, onValueChange = { apdu = it }, label = { Text("APDU (Hex)") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = apdu, onValueChange = { apdu = it }, label = { Text(stringResource(R.string.ui_67d8fbe8)) }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                PrimaryButton(text = "Senden", onClick = { viewModel.sendApdu(apdu) }, enabled = connected && apdu.isNotBlank())
+                PrimaryButton(text = stringResource(R.string.action_send), onClick = { viewModel.sendApdu(apdu) }, enabled = connected && apdu.isNotBlank())
             }
         }
         item {
@@ -79,7 +79,7 @@ fun DesfireScreen(viewModel: DesfireViewModel, connected: Boolean, onBack: () ->
                 Spacer(Modifier.height(8.dp))
                 SecondaryButton(text = "GetApplications", onClick = { viewModel.getApplications() }, enabled = connected)
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = aid, onValueChange = { aid = it }, label = { Text("AID (6 Hex)") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = aid, onValueChange = { aid = it }, label = { Text(stringResource(R.string.ui_04897025)) }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 SecondaryButton(text = "GetFileIDs", onClick = { viewModel.getFileIds(aid) }, enabled = connected)
             }
@@ -88,7 +88,7 @@ fun DesfireScreen(viewModel: DesfireViewModel, connected: Boolean, onBack: () ->
             AppCard {
                 Text(stringResource(R.string.ui_d30b9ec5f6), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = fileNo, onValueChange = { fileNo = it }, label = { Text("Datei-Nr.") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = fileNo, onValueChange = { fileNo = it }, label = { Text(stringResource(R.string.label_file_no)) }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(value = offset, onValueChange = { offset = it }, label = { Text("Offset") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
@@ -96,14 +96,14 @@ fun DesfireScreen(viewModel: DesfireViewModel, connected: Boolean, onBack: () ->
                 Spacer(Modifier.height(8.dp))
                 SecondaryButton(text = stringResource(R.string.ui_f2ab41ad9d), onClick = { viewModel.readFile(fileNo.toIntOrNull() ?: 0, offset.toIntOrNull() ?: 0, length.toIntOrNull() ?: 16) }, enabled = connected)
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = data, onValueChange = { data = it }, label = { Text("Daten (Hex)") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = data, onValueChange = { data = it }, label = { Text(stringResource(R.string.ui_1b24c600)) }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 SecondaryButton(text = stringResource(R.string.ui_f4f5c5f415), onClick = { viewModel.writeFile(fileNo.toIntOrNull() ?: 0, offset.toIntOrNull() ?: 0, data) }, enabled = connected)
             }
         }
         item {
             AppCard {
-                Text("Authentifizierung", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Text(stringResource(R.string.auth_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(value = keyNo, onValueChange = { keyNo = it }, label = { Text(stringResource(R.string.ui_53aa090fba)) }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))

@@ -59,10 +59,10 @@ fun LfAnalysisScreen(viewModel: LfAnalysisViewModel, connected: Boolean, onBack:
         if (message != null) item { NoticeCard(message = message!!, isError = true, actionText = stringResource(R.string.action_ok), onAction = { viewModel.consumeMessage() }) }
         item {
             AppCard {
-                OutlinedTextField(value = timeout, onValueChange = { timeout = it }, label = { Text("Erfassungsdauer (ms)") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = timeout, onValueChange = { timeout = it }, label = { Text(stringResource(R.string.ui_be249a39)) }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PrimaryButton(text = "LF-Sniff starten", onClick = { viewModel.capture(timeout.toIntOrNull() ?: 2000) }, enabled = connected && !busy, modifier = Modifier.weight(1f))
+                    PrimaryButton(text = stringResource(R.string.ui_33ccf870), onClick = { viewModel.capture(timeout.toIntOrNull() ?: 2000) }, enabled = connected && !busy, modifier = Modifier.weight(1f))
                     SecondaryButton(text = stringResource(R.string.ui_57fecec925), onClick = { viewModel.readAdc() }, enabled = connected && !busy, modifier = Modifier.weight(1f))
                 }
             }

@@ -76,7 +76,7 @@ fun T55xxScreen(viewModel: T55xxViewModel, connected: Boolean, onBack: () -> Uni
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(value = block, onValueChange = { block = it }, label = { Text(stringResource(R.string.ui_b92fa2ea3b)) }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = word, onValueChange = { word = it }, label = { Text("Wort (8 Hex-Zeichen)") }, singleLine = true, textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, color = TextPrimary), colors = tfColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = word, onValueChange = { word = it }, label = { Text(stringResource(R.string.ui_c603a0b3)) }, singleLine = true, textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, color = TextPrimary), colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(stringResource(R.string.ui_2a601870f0)) }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
@@ -90,13 +90,13 @@ fun T55xxScreen(viewModel: T55xxViewModel, connected: Boolean, onBack: () -> Uni
         }
         item {
             AppCard {
-                Text("Passwort-Cleaner", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Text(stringResource(R.string.password_cleaner_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.ui_58857ff293), color = TextSecondary, fontSize = 13.sp)
                 Spacer(Modifier.height(10.dp))
-                OutlinedTextField(value = currentPassword, onValueChange = { currentPassword = it }, label = { Text("Aktuelles Passwort (optional)") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = currentPassword, onValueChange = { currentPassword = it }, label = { Text(stringResource(R.string.ui_4cb4654f)) }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(10.dp))
-                SecondaryButton(text = "Passwort entfernen", onClick = { viewModel.cleanPassword(currentPassword) }, enabled = connected && !busy)
+                SecondaryButton(text = stringResource(R.string.ui_901f3295), onClick = { viewModel.cleanPassword(currentPassword) }, enabled = connected && !busy)
             }
         }
     }

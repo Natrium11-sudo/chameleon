@@ -84,7 +84,7 @@ fun DeviceSettingsScreen(viewModel: DeviceSettingsViewModel, connected: Boolean,
         if (!connected) item { NoticeCard(stringResource(R.string.not_connected_hint)) }
         item {
             AppCard {
-                Text("LED-Animation", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Text(stringResource(R.string.device_settings_animation), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 Spacer(Modifier.height(8.dp))
                 DropdownPicker(
                     label = stringResource(R.string.device_settings_animation),
@@ -103,7 +103,7 @@ fun DeviceSettingsScreen(viewModel: DeviceSettingsViewModel, connected: Boolean,
         }
         item {
             AppCard {
-                Text("Tastenbelegung", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Text(stringResource(R.string.device_settings_keymap), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 Spacer(Modifier.height(8.dp))
                 ButtonFunctionPicker(stringResource(R.string.device_settings_button_a), buttonA, connected) { viewModel.setButton(65, false, it) }
                 ButtonFunctionPicker(stringResource(R.string.device_settings_button_b), buttonB, connected) { viewModel.setButton(66, false, it) }
@@ -127,7 +127,7 @@ fun DeviceSettingsScreen(viewModel: DeviceSettingsViewModel, connected: Boolean,
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.device_settings_ble_pairing_enable), color = TextPrimary, modifier = Modifier.weight(1f))
-                    SecondaryButton(text = if (bleEnabled) "An" else "Aus", onClick = { viewModel.setBlePairingEnabled(!bleEnabled) }, enabled = connected)
+                    SecondaryButton(text = if (bleEnabled) stringResource(R.string.common_on) else stringResource(R.string.common_off), onClick = { viewModel.setBlePairingEnabled(!bleEnabled) }, enabled = connected)
                 }
                 Spacer(Modifier.height(8.dp))
                 SecondaryButton(text = stringResource(R.string.device_settings_delete_bonds), onClick = { viewModel.deleteBonds() }, enabled = connected)
@@ -164,11 +164,11 @@ fun DeviceSettingsScreen(viewModel: DeviceSettingsViewModel, connected: Boolean,
         }
         item {
             AppCard {
-                Text("Einstellungen", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Text(stringResource(R.string.device_settings_title), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 Spacer(Modifier.height(8.dp))
                 PrimaryButton(text = stringResource(R.string.ui_fbc6916d08), onClick = { viewModel.saveSettings() }, enabled = connected)
                 Spacer(Modifier.height(8.dp))
-                SecondaryButton(text = "Werksreset", onClick = { viewModel.factoryReset() }, enabled = connected)
+                SecondaryButton(text = stringResource(R.string.device_settings_factory_reset), onClick = { viewModel.factoryReset() }, enabled = connected)
                 Spacer(Modifier.height(8.dp))
                 SecondaryButton(text = stringResource(R.string.device_settings_wipe), onClick = { viewModel.wipeAllData() }, enabled = connected)
             }

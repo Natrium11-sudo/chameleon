@@ -37,12 +37,12 @@ class UltralightCViewModel(
 
     fun auth(keyHex: String) {
         viewModelScope.launch {
-            _state.value = UltralightCState.Running("Authentifiziere…")
+            _state.value = UltralightCState.Running(t(R.string.ui_84297077))
             try {
                 val key = Hex.decode(keyHex.trim())
                 val ok = deviceManager.requireClient().mf0UlcAuth(key)
-                _result.value = if (ok) "Authentifizierung erfolgreich." else "Authentifizierung fehlgeschlagen."
-                _state.value = if (ok) UltralightCState.Done("Fertig") else UltralightCState.Failed("Authentifizierung fehlgeschlagen.")
+                _result.value = if (ok) t(R.string.ui_dd8222b0) else t(R.string.ui_e77b4f6a)
+                _state.value = if (ok) UltralightCState.Done("Fertig") else UltralightCState.Failed(t(R.string.ui_e77b4f6a))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = UltralightCState.Failed(errors.of(e))
@@ -52,12 +52,12 @@ class UltralightCViewModel(
 
     fun read(keyHex: String, page: Int, count: Int) {
         viewModelScope.launch {
-            _state.value = UltralightCState.Running("Lese…")
+            _state.value = UltralightCState.Running(t(R.string.ui_15189b48))
             try {
                 val key = Hex.decode(keyHex.trim())
                 val data = deviceManager.requireClient().mf0UlcRead(key, page, count)
                 _result.value = data.toHex(spaced = true)
-                _state.value = UltralightCState.Done("Gelesen: ${data.size} Bytes.")
+                _state.value = UltralightCState.Done(t(R.string.vm_read_bytes, data.size))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = UltralightCState.Failed(errors.of(e))
@@ -67,13 +67,13 @@ class UltralightCViewModel(
 
     fun write(keyHex: String, page: Int, dataHex: String) {
         viewModelScope.launch {
-            _state.value = UltralightCState.Running("Schreibe…")
+            _state.value = UltralightCState.Running(t(R.string.ui_a35c8073))
             try {
                 val key = Hex.decode(keyHex.trim())
                 val data = Hex.decode(dataHex.trim())
                 deviceManager.requireClient().mf0UlcWrite(key, page, data)
-                _result.value = "Geschrieben."
-                _state.value = UltralightCState.Done("Geschrieben.")
+                _result.value = t(R.string.vm_written)
+                _state.value = UltralightCState.Done(t(R.string.vm_written))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = UltralightCState.Failed(errors.of(e))

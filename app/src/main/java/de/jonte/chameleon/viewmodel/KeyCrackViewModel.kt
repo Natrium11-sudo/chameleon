@@ -71,7 +71,7 @@ class KeyCrackViewModel(
                 for ((idx, key) in found) {
                     val sector = idx / 2
                     val type = if (idx % 2 == 0) 'A' else 'B'
-                    out.add(KeyCrackResult("Sektor $sector", type, key.toHex()))
+                    out.add(KeyCrackResult(t(R.string.vm_sector, sector), type, key.toHex()))
                     saveKey(key.toHex())
                 }
                 _results.value = out

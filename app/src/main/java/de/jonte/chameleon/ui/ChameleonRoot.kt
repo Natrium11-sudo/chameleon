@@ -186,7 +186,7 @@ fun ChameleonRoot(container: AppContainer, themeMode: de.jonte.chameleon.data.Ap
         initializer { DfuViewModel(container.deviceManager, container.errors) }
     })
     val t55xxVm: T55xxViewModel = viewModel(factory = viewModelFactory {
-        initializer { T55xxViewModel(container.deviceManager, container.errors) }
+        initializer { T55xxViewModel(container.deviceManager, container.errors, container.context) }
     })
     val lfAnalysisVm: LfAnalysisViewModel = viewModel(factory = viewModelFactory {
         initializer { LfAnalysisViewModel(container.deviceManager, container.errors) }
@@ -204,7 +204,7 @@ fun ChameleonRoot(container: AppContainer, themeMode: de.jonte.chameleon.data.Ap
         initializer { KeyBankViewModel(container.keyBankStore) }
     })
     val tagFormatterVm: TagFormatterViewModel = viewModel(factory = viewModelFactory {
-        initializer { TagFormatterViewModel(container.deviceManager, container.errors) }
+        initializer { TagFormatterViewModel(container.deviceManager, container.errors, container.context) }
     })
     val deviceSettingsVm: DeviceSettingsViewModel = viewModel(factory = viewModelFactory {
         initializer { DeviceSettingsViewModel(container.deviceManager, container.errors, container.context) }
@@ -228,10 +228,10 @@ fun ChameleonRoot(container: AppContainer, themeMode: de.jonte.chameleon.data.Ap
         initializer { KeyCrackViewModel(container.deviceManager, container.dictionaryStore, container.keyBankStore, container.errors, container.context) }
     })
     val desfireVm: DesfireViewModel = viewModel(factory = viewModelFactory {
-        initializer { DesfireViewModel(container.deviceManager, container.errors) }
+        initializer { DesfireViewModel(container.deviceManager, container.errors, container.context) }
     })
     val gen4Vm: Gen4ViewModel = viewModel(factory = viewModelFactory {
-        initializer { Gen4ViewModel(container.deviceManager, container.errors) }
+        initializer { Gen4ViewModel(container.deviceManager, container.errors, container.context) }
     })
 
     val deviceState by deviceVm.state.collectAsStateWithLifecycle()

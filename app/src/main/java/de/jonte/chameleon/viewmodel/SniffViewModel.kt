@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.jonte.chameleon.ErrorText
+import de.jonte.chameleon.R
+import de.jonte.chameleon.data.LanguageStore
 import de.jonte.chameleon.device.DeviceManager
 import de.jonte.chameleon.protocol.toHex
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +26,8 @@ class SniffViewModel(
     private val deviceManager: DeviceManager,
     private val errors: ErrorText
 ) : ViewModel() {
+    private fun t(resId: Int, vararg args: Any): String =
+        LanguageStore.localizedContext(context).getString(resId, *args)
     private val _state = MutableStateFlow<SniffState>(SniffState.Idle)
     val state: StateFlow<SniffState> = _state.asStateFlow()
     private val _data = MutableStateFlow<ByteArray?>(null)
@@ -33,11 +37,11 @@ class SniffViewModel(
 
     fun sniffHf(durationMs: Int) {
         viewModelScope.launch {
-            _state.value = SniffState.Running("HF-Sniffing…")
+            _state.value = SniffState.Running(t(R.string.ui_1d1d1bdd))
             try {
                 val bytes = deviceManager.requireClient().hf14aSniff(durationMs)
                 _data.value = bytes
-                _state.value = SniffState.Done("HF-Mitschnitt: ${bytes.size} Bytes.")
+                _state.value = SniffState.Done(t(R.string.vm_hf_capture_bytes, bytes.size))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = SniffState.Failed(errors.of(e))
@@ -47,11 +51,11 @@ class SniffViewModel(
 
     fun sniffLf(durationMs: Int) {
         viewModelScope.launch {
-            _state.value = SniffState.Running("LF-Sniffing…")
+            _state.value = SniffState.Running(t(R.string.ui_3a900a99))
             try {
                 val bytes = deviceManager.requireClient().lfSniff(durationMs)
                 _data.value = bytes
-                _state.value = SniffState.Done("LF-Mitschnitt: ${bytes.size} Bytes.")
+                _state.value = SniffState.Done(t(R.string.vm_lf_capture_bytes, bytes.size))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = SniffState.Failed(errors.of(e))
@@ -68,7 +72,7 @@ class SniffViewModel(
             file.writeBytes(bytes)
             _exportPath.value = file.absolutePath
         } catch (e: Exception) {
-            _exportPath.value = "Export fehlgeschlagen: ${e.message}"
+            _exportPath.value = t(R.string.vm_export_failed, e.message ?: "")
         }
     }
 

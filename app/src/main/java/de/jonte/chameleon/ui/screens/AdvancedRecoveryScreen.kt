@@ -69,18 +69,18 @@ fun AdvancedRecoveryScreen(viewModel: AdvancedRecoveryViewModel, connected: Bool
                 IconButton(onClick = onBack) {
                     Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = TextPrimary)
                 }
-                Text("Erweiterte Key Recovery", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(stringResource(R.string.ui_86fd2c03), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
             }
         }
         if (!connected) item { NoticeCard(stringResource(R.string.not_connected_hint)) }
 
         item {
             AppCard {
-                Text("Mfkey32 (Live-Erfassung)", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Text(stringResource(R.string.ui_e22147be), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SecondaryButton(text = "Erfassung an", onClick = { viewModel.enableMfkeyDetection(true) }, enabled = connected)
-                    SecondaryButton(text = "Erfassung aus", onClick = { viewModel.enableMfkeyDetection(false) }, enabled = connected)
+                    SecondaryButton(text = stringResource(R.string.ui_b841485c), onClick = { viewModel.enableMfkeyDetection(true) }, enabled = connected)
+                    SecondaryButton(text = stringResource(R.string.ui_808a7f20), onClick = { viewModel.enableMfkeyDetection(false) }, enabled = connected)
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -100,7 +100,7 @@ fun AdvancedRecoveryScreen(viewModel: AdvancedRecoveryViewModel, connected: Bool
             val parts = inputs.split(",")
             viewModel.runDarkside(parts.getOrNull(0)?.toIntOrNull() ?: 0, parts.getOrNull(1)?.toIntOrNull() ?: 0, parts.getOrNull(2)?.toIntOrNull() ?: 0, parts.getOrNull(3)?.toIntOrNull() ?: 5)
         } }
-        item { AttackCard("Nested (erfassen)", nestedResult, connected) { inputs ->
+        item { AttackCard(stringResource(R.string.ui_052d33d9), nestedResult, connected) { inputs ->
             val parts = inputs.split(",")
             val key = parts.getOrNull(2)?.trim()?.hexToBytesOrNull() ?: ByteArray(6)
             viewModel.runNested(parts.getOrNull(0)?.toIntOrNull() ?: 0, parts.getOrNull(1)?.toIntOrNull() ?: 0, key, parts.getOrNull(3)?.toIntOrNull() ?: 0, parts.getOrNull(4)?.toIntOrNull() ?: 0)
@@ -140,7 +140,7 @@ private fun AttackCard(title: String, result: String?, connected: Boolean, onRun
         OutlinedTextField(
             value = input,
             onValueChange = { input = it },
-            label = { Text("Parameter (kommagetrennt)") },
+            label = { Text(stringResource(R.string.ui_177d28b5)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -165,7 +165,7 @@ private fun Mfkey32ManualCard() {
     var result by remember { mutableStateOf<String?>(null) }
     val noKeyText = stringResource(R.string.ui_e129a730fa)
     AppCard {
-        Text("Mfkey32 (manuell)", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+        Text(stringResource(R.string.ui_2809c808), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
         Spacer(Modifier.height(8.dp))
         @Composable
         fun field(label: String, value: String, onChange: (String) -> Unit) {
@@ -199,7 +199,7 @@ private fun NestedManualCard() {
     var result by remember { mutableStateOf<String?>(null) }
     val noKeyText = stringResource(R.string.ui_e129a730fa)
     AppCard {
-        Text("Nested (manuell)", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+        Text(stringResource(R.string.ui_0a5d9789), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
         Spacer(Modifier.height(8.dp))
         @Composable
         fun field(label: String, value: String, onChange: (String) -> Unit) {

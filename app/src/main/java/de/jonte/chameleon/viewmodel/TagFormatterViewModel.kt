@@ -1,8 +1,11 @@
 package de.jonte.chameleon.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.jonte.chameleon.ErrorText
+import de.jonte.chameleon.R
+import de.jonte.chameleon.data.LanguageStore
 import de.jonte.chameleon.device.DeviceManager
 import de.jonte.chameleon.protocol.CardReader
 import de.jonte.chameleon.protocol.Hex
@@ -25,8 +28,11 @@ sealed interface TagFormatState {
 
 class TagFormatterViewModel(
     private val deviceManager: DeviceManager,
-    private val errors: ErrorText
+    private val errors: ErrorText,
+    private val context: Context? = null
 ) : ViewModel() {
+    private fun t(resId: Int, vararg args: Any): String =
+        context?.let { LanguageStore.localizedContext(it).getString(resId, *args) } ?: ""
     private val _state = MutableStateFlow<TagFormatState>(TagFormatState.Idle)
     val state: StateFlow<TagFormatState> = _state.asStateFlow()
     private var job: Job? = null
@@ -64,7 +70,7 @@ class TagFormatterViewModel(
                 } else {
                     throw IllegalStateException("UNSUPPORTED")
                 }
-                _state.value = TagFormatState.Done("Formatierung abgeschlossen.")
+                _state.value = TagFormatState.Done(t(R.string.ui_55aefca0))
             } catch (e: CancellationException) {
                 _state.value = TagFormatState.Cancelled
             } catch (e: Exception) {

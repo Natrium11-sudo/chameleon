@@ -697,7 +697,7 @@ private fun LibrarySlotDialog(
     fun occupiedName(slot: SlotState): String {
         val name = if (hf) slot.hfName else slot.lfName
         val type = if (hf) slot.hfType else slot.lfType
-        return if (name.isNotBlank()) name else if (type != TagType.UNKNOWN) tagTypeLabel(type) else "belegt"
+        return if (name.isNotBlank()) name else if (type != TagType.UNKNOWN) tagTypeLabel(type) else stringResource(R.string.lib_slot_occupied)
     }
 
     val selectedSlotState = selectedSlot?.let { slots.getOrNull(it) }
@@ -777,7 +777,7 @@ private fun LibrarySlotDialog(
                                             textAlign = TextAlign.Center
                                         )
                                         Text(
-                                            if (!occupancyKnown) "unbekannt" else if (occupied) "belegt" else "frei",
+                                            if (!occupancyKnown) stringResource(R.string.lib_slot_unknown) else if (occupied) stringResource(R.string.lib_slot_occupied) else stringResource(R.string.lib_slot_free),
                                             color = if (occupied) Danger else TextSecondary,
                                             fontSize = 10.sp,
                                             textAlign = TextAlign.Center

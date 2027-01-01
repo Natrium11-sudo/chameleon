@@ -386,7 +386,7 @@ class SlotsViewModel(
                 client.saveSlotNicks()
                 deviceManager.refreshSlots()
                 loadLocal()
-                _message.value = "Slot kopiert."
+                _message.value = t(R.string.ui_8ab83c2e)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -406,7 +406,7 @@ class SlotsViewModel(
                 }
                 deviceManager.refreshSlots()
                 loadLocal()
-                _message.value = if (enabled) "Slots aktiviert." else "Slots deaktiviert."
+                _message.value = if (enabled) t(R.string.ui_a7c2f032) else t(R.string.ui_840dd529)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -432,7 +432,7 @@ class SlotsViewModel(
                 client.saveSlotNicks()
                 deviceManager.refreshSlots()
                 loadLocal()
-                _message.value = "Slots getauscht."
+                _message.value = t(R.string.ui_1f927121)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

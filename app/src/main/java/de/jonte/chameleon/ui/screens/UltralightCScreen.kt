@@ -88,7 +88,7 @@ fun UltralightCScreen(viewModel: UltralightCViewModel, connected: Boolean, onBac
             AppCard {
                 Text(stringResource(R.string.ui_f4f5c5f415), color = TextPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 17.sp)
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = data, onValueChange = { data = it }, label = { Text("Daten (8 Hex)") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = data, onValueChange = { data = it }, label = { Text(stringResource(R.string.ui_8172dc08)) }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 SecondaryButton(text = stringResource(R.string.ui_f4f5c5f415), onClick = { viewModel.write(key, page.toIntOrNull() ?: 4, data) }, enabled = connected)
             }

@@ -86,7 +86,7 @@ fun SettingsScreen(
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 48.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item { BackHeader("Einstellungen", onBack) }
+        item { BackHeader(stringResource(R.string.more_settings), onBack) }
 
         item {
             SettingsSection(stringResource(R.string.settings_section_appearance)) {
@@ -173,14 +173,14 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showThemeDialog = false },
             containerColor = if (themeMode == AppThemeMode.LIQUID_GLASS) de.jonte.chameleon.ui.Surface1.copy(alpha = 0.55f) else de.jonte.chameleon.ui.Surface2,
-            title = { Text("Design", color = TextPrimary) },
+            title = { Text(stringResource(R.string.settings_design), color = TextPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThemeOption("Dunkel", themeMode == AppThemeMode.DARK) {
+                    ThemeOption(stringResource(R.string.theme_dark), themeMode == AppThemeMode.DARK) {
                         onThemeModeChange(AppThemeMode.DARK)
                         showThemeDialog = false
                     }
-                    ThemeOption("Liquid Glass", themeMode == AppThemeMode.LIQUID_GLASS) {
+                    ThemeOption(stringResource(R.string.theme_liquid_glass), themeMode == AppThemeMode.LIQUID_GLASS) {
                         onThemeModeChange(AppThemeMode.LIQUID_GLASS)
                         showThemeDialog = false
                     }

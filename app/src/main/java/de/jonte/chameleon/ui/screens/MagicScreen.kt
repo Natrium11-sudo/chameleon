@@ -112,7 +112,7 @@ fun MagicScreen(viewModel: LibraryViewModel, connected: Boolean, onBack: () -> U
         }
         item {
             when (val o = op) {
-                is de.jonte.chameleon.viewmodel.LibraryOpState.Running -> NoticeCard(message = "Schreibe…", actionText = null, onAction = {})
+                is de.jonte.chameleon.viewmodel.LibraryOpState.Running -> NoticeCard(message = stringResource(R.string.ui_a35c8073), actionText = null, onAction = {})
                 is de.jonte.chameleon.viewmodel.LibraryOpState.Done -> NoticeCard(message = "Fertig.", actionText = stringResource(R.string.action_ok), onAction = { viewModel.dismissOp() })
                 is de.jonte.chameleon.viewmodel.LibraryOpState.Failed -> NoticeCard(message = o.message, isError = true, actionText = stringResource(R.string.action_ok), onAction = { viewModel.dismissOp() })
                 else -> {}

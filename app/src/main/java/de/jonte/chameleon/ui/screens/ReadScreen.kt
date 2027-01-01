@@ -105,7 +105,7 @@ fun ReadScreen(viewModel: ReadViewModel, connected: Boolean, onOpenQuickRead: ()
                         )
                         Spacer(Modifier.height(10.dp))
                         SecondaryButton(
-                            text = "Quick-Read",
+                            text = stringResource(R.string.quick_read_title),
                             onClick = onOpenQuickRead,
                             enabled = true
                         )

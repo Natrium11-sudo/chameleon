@@ -71,11 +71,11 @@ class DeviceSettingsViewModel(
     }
 
     fun saveSettings() {
-        _state.value = DeviceSettingsState.Running("Speichere…")
+        _state.value = DeviceSettingsState.Running(t(R.string.vm_saving))
         viewModelScope.launch {
             try {
                 deviceManager.requireClient().saveSettings()
-                _state.value = DeviceSettingsState.Done("Einstellungen gespeichert.")
+                _state.value = DeviceSettingsState.Done(t(R.string.device_settings_saved))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = DeviceSettingsState.Failed(errors.of(e))
@@ -117,7 +117,7 @@ class DeviceSettingsViewModel(
             try {
                 deviceManager.requireClient().setAnimationMode(mode)
                 _animationMode.value = mode
-                _state.value = DeviceSettingsState.Done("Einstellung gespeichert.")
+                _state.value = DeviceSettingsState.Done(t(R.string.device_settings_saved))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = DeviceSettingsState.Failed(errors.of(e))
@@ -135,7 +135,7 @@ class DeviceSettingsViewModel(
                 } else {
                     if (isLong) _buttonBLong.value = function else _buttonB.value = function
                 }
-                _state.value = DeviceSettingsState.Done("Einstellung gespeichert.")
+                _state.value = DeviceSettingsState.Done(t(R.string.device_settings_saved))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = DeviceSettingsState.Failed(errors.of(e))
@@ -148,7 +148,7 @@ class DeviceSettingsViewModel(
             try {
                 deviceManager.requireClient().setBlePairingKey(key)
                 _bleKey.value = key
-                _state.value = DeviceSettingsState.Done("Einstellung gespeichert.")
+                _state.value = DeviceSettingsState.Done(t(R.string.device_settings_saved))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = DeviceSettingsState.Failed(errors.of(e))
@@ -161,7 +161,7 @@ class DeviceSettingsViewModel(
             try {
                 deviceManager.requireClient().setBlePairingEnable(enabled)
                 _blePairingEnabled.value = enabled
-                _state.value = DeviceSettingsState.Done("Einstellung gespeichert.")
+                _state.value = DeviceSettingsState.Done(t(R.string.device_settings_saved))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = DeviceSettingsState.Failed(errors.of(e))
@@ -186,7 +186,7 @@ class DeviceSettingsViewModel(
             try {
                 deviceManager.requireClient().setHfConfig(config)
                 _hfConfig.value = config
-                _state.value = DeviceSettingsState.Done("Einstellung gespeichert.")
+                _state.value = DeviceSettingsState.Done(t(R.string.device_settings_saved))
             } catch (e: Exception) {
                 deviceManager.handleIfLost(e)
                 _state.value = DeviceSettingsState.Failed(errors.of(e))

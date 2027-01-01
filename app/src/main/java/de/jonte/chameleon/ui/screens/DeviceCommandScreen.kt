@@ -58,17 +58,17 @@ fun DeviceCommandScreen(viewModel: DeviceCommandViewModel, connected: Boolean, o
         if (message != null) item { NoticeCard(message = message!!, isError = true, actionText = stringResource(R.string.action_ok), onAction = { viewModel.consumeMessage() }) }
         item {
             AppCard {
-                OutlinedTextField(value = command, onValueChange = { command = it }, label = { Text("Kommando (Zahl)") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = command, onValueChange = { command = it }, label = { Text(stringResource(R.string.label_command_number)) }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = data, onValueChange = { data = it }, label = { Text("Daten (Hex, optional)") }, singleLine = true, textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, color = TextPrimary), colors = tfColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = data, onValueChange = { data = it }, label = { Text(stringResource(R.string.label_data_hex_optional)) }, singleLine = true, textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, color = TextPrimary), colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(10.dp))
-                PrimaryButton(text = "Senden", onClick = { viewModel.send(command, data) }, enabled = connected && !busy && command.isNotBlank())
+                PrimaryButton(text = stringResource(R.string.action_send), onClick = { viewModel.send(command, data) }, enabled = connected && !busy && command.isNotBlank())
             }
         }
         result?.let { r ->
             item {
                 AppCard {
-                    Text("Ergebnis", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                    Text(stringResource(R.string.label_result), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                     Spacer(Modifier.height(8.dp))
                     Text(stringResource(R.string.dyn_dec1b430, r.command), color = TextSecondary, fontSize = 13.sp)
                     Text(stringResource(R.string.dyn_33485ef7, r.status.toString(16)), color = TextSecondary, fontSize = 13.sp)

@@ -1,8 +1,11 @@
 package de.jonte.chameleon.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.jonte.chameleon.ErrorText
+import de.jonte.chameleon.R
+import de.jonte.chameleon.data.LanguageStore
 import de.jonte.chameleon.device.DeviceManager
 import de.jonte.chameleon.protocol.Hex
 import de.jonte.chameleon.protocol.toHex
@@ -20,8 +23,11 @@ sealed interface DesfireState {
 
 class DesfireViewModel(
     private val deviceManager: DeviceManager,
-    private val errors: ErrorText
+    private val errors: ErrorText,
+    private val context: Context? = null
 ) : ViewModel() {
+    private fun t(resId: Int, vararg args: Any): String =
+        context?.let { LanguageStore.localizedContext(it).getString(resId, *args) } ?: ""
     private val _state = MutableStateFlow<DesfireState>(DesfireState.Idle)
     val state: StateFlow<DesfireState> = _state.asStateFlow()
     private val _result = MutableStateFlow<String?>(null)
@@ -32,7 +38,7 @@ class DesfireViewModel(
         try {
             val resp = deviceManager.requireClient().send14ARaw(data, appendCrc = false, autoSelect = true, checkResponseCrc = false)
             _result.value = resp.toHex(spaced = true)
-            _state.value = DesfireState.Done("$label: ${resp.size} Bytes.")
+            _state.value = DesfireState.Done(t(R.string.vm_result_label_bytes, label, resp.size))
         } catch (e: Exception) {
             deviceManager.handleIfLost(e)
             _state.value = DesfireState.Failed(errors.of(e))

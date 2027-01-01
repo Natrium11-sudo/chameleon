@@ -105,7 +105,7 @@ class DictionaryDownloadViewModel(
                 } catch (e: Exception) {
                     val msg = downloadError(e)
                     setItemStatus(item.id, DictionaryItemStatus.FAILED, msg)
-                    _state.value = DictionaryDownloadState.Failed("„${item.name}“ konnte nicht geladen werden: $msg")
+                    _state.value = DictionaryDownloadState.Failed(t(R.string.ui_159edbb8, item.name, msg))
                 }
             } finally {
                 _busy.value = false
@@ -223,9 +223,9 @@ class DictionaryDownloadViewModel(
             val safe = dict.name.replace(Regex("[^A-Za-z0-9._-]"), "_")
             val file = File(dir, "$safe.txt")
             file.writeText(dict.keys.joinToString("\n"))
-            "Exportiert nach ${file.absolutePath}"
+            t(R.string.vm_exported_to, file.absolutePath)
         } catch (e: Exception) {
-            "Export fehlgeschlagen: ${e.message}"
+            t(R.string.vm_export_failed, e.message ?: "")
         }
     }
 
@@ -279,16 +279,16 @@ class DictionaryDownloadViewModel(
 
     private fun downloadError(e: Exception): String = when (e) {
         is HttpStatusException -> if (e.code == 404) {
-            "Die Datei wurde auf dem Server nicht gefunden (HTTP 404)."
+            t(R.string.ui_724a670e)
         } else {
-            "Der Server hat mit HTTP ${e.code} geantwortet."
+            t(R.string.vm_server_http_error, e.code)
         }
         is EmptyDictionaryException -> t(R.string.vm_file_no_valid_keys)
         is UnknownHostException -> t(R.string.vm_no_server_connection)
-        is SocketTimeoutException -> "Der Server antwortet nicht. Bitte erneut versuchen."
-        is SSLException -> "Die sichere Verbindung zum Server ist fehlgeschlagen."
-        is IOException -> "Netzwerkfehler: ${e.message ?: "Verbindung fehlgeschlagen"}"
-        else -> e.message ?: "Download fehlgeschlagen."
+        is SocketTimeoutException -> t(R.string.ui_4c1ea816)
+        is SSLException -> t(R.string.ui_51ba2555)
+        is IOException -> t(R.string.ui_91bad441, e.message ?: t(R.string.vm_connection_failed))
+        else -> e.message ?: t(R.string.ui_37a90021)
     }
 
     private fun parseKeys(text: String): List<String> {
@@ -316,11 +316,11 @@ class DictionaryDownloadViewModel(
                     onResult(t(R.string.vm_no_valid_keys_in_file))
                     return@launch
                 }
-                val name = "Importiert ${System.currentTimeMillis()}"
+                val name = t(R.string.vm_import_name, System.currentTimeMillis())
                 saveDictionary(uri.toString(), name, keys)
                 onResult(t(R.string.vm_name_imported, name, keys.size))
             } catch (e: Exception) {
-                onResult("Import fehlgeschlagen: ${e.message}")
+                onResult(t(R.string.vm_import_failed, e.message ?: ""))
             }
         }
     }

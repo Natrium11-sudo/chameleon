@@ -54,7 +54,7 @@ fun SniffScreen(viewModel: SniffViewModel, connected: Boolean, onBack: () -> Uni
     ) {
         item {
             Column {
-                BackHeader("HF/LF-Sniffing", onBack)
+                BackHeader(stringResource(R.string.sniff_screen_title), onBack)
                 Text(stringResource(R.string.ui_dc5316a859), color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
             }
         }
@@ -64,11 +64,11 @@ fun SniffScreen(viewModel: SniffViewModel, connected: Boolean, onBack: () -> Uni
         exportPath?.let { item { NoticeCard(it) } }
         item {
             AppCard {
-                OutlinedTextField(value = duration, onValueChange = { duration = it }, label = { Text("Dauer (ms)") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = duration, onValueChange = { duration = it }, label = { Text(stringResource(R.string.ui_e6e01f6a)) }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PrimaryButton(text = "HF sniffen", onClick = { viewModel.sniffHf(duration.toIntOrNull() ?: 1000) }, enabled = connected)
-                    SecondaryButton(text = "LF sniffen", onClick = { viewModel.sniffLf(duration.toIntOrNull() ?: 1000) }, enabled = connected)
+                    PrimaryButton(text = stringResource(R.string.ui_a23ae91a), onClick = { viewModel.sniffHf(duration.toIntOrNull() ?: 1000) }, enabled = connected)
+                    SecondaryButton(text = stringResource(R.string.ui_22951284), onClick = { viewModel.sniffLf(duration.toIntOrNull() ?: 1000) }, enabled = connected)
                 }
             }
         }

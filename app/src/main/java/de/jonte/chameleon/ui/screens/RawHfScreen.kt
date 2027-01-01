@@ -60,23 +60,23 @@ fun RawHfScreen(viewModel: RawHfViewModel, connected: Boolean, onBack: () -> Uni
         item {
             Column {
                 BackHeader(stringResource(R.string.raw_hf_title), onBack)
-                Text("Rohe ISO 14443-A-Frames (HF14A_RAW, 2010).", color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
+                Text(stringResource(R.string.ui_e4249e73), color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
             }
         }
         if (!connected) item { NoticeCard(stringResource(R.string.not_connected_hint)) }
         if (message != null) item { NoticeCard(message = message!!, isError = true, actionText = stringResource(R.string.action_ok), onAction = { viewModel.consumeMessage() }) }
         item {
             AppCard {
-                OutlinedTextField(value = data, onValueChange = { data = it }, label = { Text("Daten (Hex)") }, singleLine = true, textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, color = TextPrimary), colors = tfColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = data, onValueChange = { data = it }, label = { Text(stringResource(R.string.ui_1b24c600)) }, singleLine = true, textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, color = TextPrimary), colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = timeout, onValueChange = { timeout = it }, label = { Text("Antwort-Timeout (ms)") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = timeout, onValueChange = { timeout = it }, label = { Text(stringResource(R.string.ui_db1fd96d)) }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 RowToggle(stringResource(R.string.ui_3abc9f8de1), appendCrc) { appendCrc = it }
                 RowToggle("Auto-Select", autoSelect) { autoSelect = it }
-                RowToggle("Feld halten", keepField) { keepField = it }
-                RowToggle("Feld aktivieren", activateField) { activateField = it }
+                RowToggle(stringResource(R.string.ui_8c4279ee), keepField) { keepField = it }
+                RowToggle(stringResource(R.string.ui_9d0dbc6b), activateField) { activateField = it }
                 Spacer(Modifier.height(10.dp))
-                PrimaryButton(text = "Senden", onClick = { viewModel.send(data, timeout.toIntOrNull() ?: 100, appendCrc, autoSelect, keepField, activateField) }, enabled = connected && !busy && data.isNotBlank())
+                PrimaryButton(text = stringResource(R.string.action_send), onClick = { viewModel.send(data, timeout.toIntOrNull() ?: 100, appendCrc, autoSelect, keepField, activateField) }, enabled = connected && !busy && data.isNotBlank())
             }
         }
         response?.let { bytes ->

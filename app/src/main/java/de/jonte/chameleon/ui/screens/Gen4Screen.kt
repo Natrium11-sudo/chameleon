@@ -60,11 +60,11 @@ fun Gen4Screen(viewModel: Gen4ViewModel, connected: Boolean, onBack: () -> Unit)
         (state as? Gen4State.Done)?.let { item { NoticeCard(it.message) } }
         item {
             AppCard {
-                Text("Rohe Gen4-Kommandos", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Text(stringResource(R.string.ui_b71308d8), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = cmd, onValueChange = { cmd = it }, label = { Text("Kommando (Hex)") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = cmd, onValueChange = { cmd = it }, label = { Text(stringResource(R.string.ui_41b68b96)) }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                PrimaryButton(text = "Senden", onClick = { viewModel.send(cmd) }, enabled = connected && cmd.isNotBlank())
+                PrimaryButton(text = stringResource(R.string.action_send), onClick = { viewModel.send(cmd) }, enabled = connected && cmd.isNotBlank())
             }
         }
         result?.let { item { AppCard { Text(it, color = Accent, fontFamily = FontFamily.Monospace, fontSize = 12.sp) } } }

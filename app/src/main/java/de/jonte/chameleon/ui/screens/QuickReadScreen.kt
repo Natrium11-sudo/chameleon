@@ -51,7 +51,7 @@ fun QuickReadScreen(viewModel: ReadViewModel, connected: Boolean, onBack: () -> 
                 IconButton(onClick = onBack) {
                     Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = TextPrimary)
                 }
-                Text("Quick-Read", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(stringResource(R.string.quick_read_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
             }
         }
         if (!connected) item { NoticeCard(stringResource(R.string.not_connected_hint)) }
@@ -59,7 +59,7 @@ fun QuickReadScreen(viewModel: ReadViewModel, connected: Boolean, onBack: () -> 
             AppCard {
                 Text(stringResource(R.string.ui_9fefd1d628), color = TextSecondary, fontSize = 13.sp)
                 Spacer(Modifier.height(10.dp))
-                PrimaryButton(text = "Quick-Read starten", onClick = { viewModel.quickRead() }, enabled = connected && state !is ReadState.Running)
+                PrimaryButton(text = stringResource(R.string.quick_read_start), onClick = { viewModel.quickRead() }, enabled = connected && state !is ReadState.Running)
             }
         }
         item {

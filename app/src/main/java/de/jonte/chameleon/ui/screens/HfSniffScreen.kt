@@ -51,16 +51,16 @@ fun HfSniffScreen(viewModel: HfSniffViewModel, connected: Boolean, onBack: () ->
         item {
             Column {
                 BackHeader(stringResource(R.string.hf_sniff_title), onBack)
-                Text("ISO 14443-A-Verkehr mitschneiden (HF14A_SNIFF, 2020).", color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
+                Text(stringResource(R.string.ui_bba79fb8), color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
             }
         }
         if (!connected) item { NoticeCard(stringResource(R.string.not_connected_hint)) }
         if (message != null) item { NoticeCard(message = message!!, isError = true, actionText = stringResource(R.string.action_ok), onAction = { viewModel.consumeMessage() }) }
         item {
             AppCard {
-                OutlinedTextField(value = timeout, onValueChange = { timeout = it }, label = { Text("Erfassungsdauer (ms)") }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = timeout, onValueChange = { timeout = it }, label = { Text(stringResource(R.string.ui_be249a39)) }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(10.dp))
-                PrimaryButton(text = "Sniff starten", onClick = { viewModel.capture(timeout.toIntOrNull() ?: 3000) }, enabled = connected && !busy)
+                PrimaryButton(text = stringResource(R.string.ui_a440718a), onClick = { viewModel.capture(timeout.toIntOrNull() ?: 3000) }, enabled = connected && !busy)
             }
         }
         data?.let { bytes ->

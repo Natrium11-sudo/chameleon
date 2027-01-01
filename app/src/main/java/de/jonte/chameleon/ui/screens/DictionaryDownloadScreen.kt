@@ -206,7 +206,7 @@ fun DictionaryDownloadScreen(viewModel: DictionaryDownloadViewModel, onBack: () 
                     }
                     DictionaryItemStatus.DONE -> {
                         Text(
-                            if (savedCount != null) stringResource(R.string.dyn_dbe704dd, savedCount) else "Gespeichert",
+                            if (savedCount != null) stringResource(R.string.dyn_dbe704dd, savedCount) else stringResource(R.string.common_saved),
                             color = Accent,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium
@@ -214,7 +214,7 @@ fun DictionaryDownloadScreen(viewModel: DictionaryDownloadViewModel, onBack: () 
                     }
                     DictionaryItemStatus.FAILED -> {
                         Text(
-                            stringResource(R.string.dyn_c9d0577a, itemErrors[item.id] ?: "Download fehlgeschlagen."),
+                            stringResource(R.string.dyn_c9d0577a, itemErrors[item.id] ?: stringResource(R.string.ui_37a90021)),
                             color = Danger,
                             fontSize = 12.sp
                         )
@@ -382,7 +382,7 @@ fun DictionaryDownloadScreen(viewModel: DictionaryDownloadViewModel, onBack: () 
                     OutlinedTextField(
                         value = linkName,
                         onValueChange = { linkName = it },
-                        label = { Text("Name") },
+                        label = { Text(stringResource(R.string.label_name)) },
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = Accent,
@@ -397,7 +397,7 @@ fun DictionaryDownloadScreen(viewModel: DictionaryDownloadViewModel, onBack: () 
                     OutlinedTextField(
                         value = linkUrl,
                         onValueChange = { linkUrl = it },
-                        label = { Text("URL") },
+                        label = { Text(stringResource(R.string.label_url)) },
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = Accent,

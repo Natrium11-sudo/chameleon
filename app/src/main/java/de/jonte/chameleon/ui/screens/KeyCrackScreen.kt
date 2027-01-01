@@ -97,8 +97,8 @@ fun KeyCrackScreen(viewModel: KeyCrackViewModel, connected: Boolean, onBack: () 
                     OutlinedTextField(value = block, onValueChange = { block = it }, label = { Text(stringResource(R.string.ui_82dd2cdf36)) }, singleLine = true, colors = tfColors(), modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SecondaryButton(text = "Typ A", onClick = { keyType = 'A' })
-                        SecondaryButton(text = "Typ B", onClick = { keyType = 'B' })
+                        SecondaryButton(text = stringResource(R.string.ui_7d9ceece), onClick = { keyType = 'A' })
+                        SecondaryButton(text = stringResource(R.string.ui_5b786e89), onClick = { keyType = 'B' })
                     }
                 }
                 Spacer(Modifier.height(10.dp))
